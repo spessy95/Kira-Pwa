@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.9</span>
+        <span id="appVerBadge" class="ver">v1.10</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.9</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.10</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.9 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.10 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.9';
+    const APP_VERSION = 'v1.10';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -268,6 +268,7 @@
     const DEFAULT_DICT = {
       aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira" },
       intents: {
+        triage_mail: ["mail che vale la pena leggere", "vale la pena leggere stasera", "possono aspettare domani", "che c'è di importante nelle mail", "c'è qualcosa di urgente nelle mail", "fammi il punto delle mail", "riassumi le mail"],
         latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi la mia mail", "leggi ultima mail", "apri la mia mail"],
         list_mail: ["ultime mail", "nuove mail", "controlla posta", "controlla la posta", "leggi le mail", "leggi mail", "che mail ho"],
         read_mail_prefix: ["leggi mail", "leggi la mail", "leggi la mia mail", "apri mail", "apri la mail", "leggi email", "leggi messaggio"],
@@ -754,6 +755,42 @@
         }
         const m = res.message;
         return `Mail ${idx}\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
+      }
+
+      if (matchesIntent(low, 'triage_mail')) {
+        const res = await callMailBridge({ action: 'list', limit: 10 });
+        if (!res.ok) {
+          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;
+        }
+        lastMailList = Array.isArray(res.messages) ? res.messages : [];
+        if (!lastMailList.length) return 'Non ci sono mail recenti nella posta in arrivo.';
+
+        const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();
+        if (!apiKey) {
+          const lines = lastMailList.map((item) =>
+            `${item.index}. Da: ${item.from} — Oggetto: ${item.subject}`
+          );
+          return 'Non hai una chiave Gemini salvata per il triage AI. Ecco le ultime mail:\n' + lines.join('\n');
+        }
+
+        document.getElementById('replyBox').textContent = 'Analizzo le mail con Gemini...';
+        const compactList = lastMailList.map((m) =>
+          `#${m.index} | Da: ${m.from} | Oggetto: ${m.subject} | Anteprima: ${m.snippet}`
+        ).join('\n');
+
+        const prompt =
+          "Sei un assistente personale pratico. L'utente è appena tornato a casa dal lavoro e chiede se ci sono mail che vale la pena leggere stasera o che possono aspettare domani.\n" +
+          "Analizza questa lista di mail e rispondi in italiano in modo chiaro, diretto e adatto anche all'ascolto vocale (senza simboli complessi):\n" +
+          "1) Indica chiaramente cosa vale la pena leggere/gestire stasera (con il numero # e il motivo in una riga).\n" +
+          "2) Indica cosa può tranquillamente aspettare domani (es. newsletter, promozioni, aggiornamenti non urgenti).\n" +
+          "3) Se non c'è nulla di urgente, dillo subito.\n\n" +
+          "MAIL:\n" + compactList;
+
+        try {
+          return await callGemini(prompt);
+        } catch (err) {
+          return 'Errore durante il triage AI delle mail: ' + (err.message || err);
+        }
       }
 
       if (matchesIntent(low, 'list_mail')) {

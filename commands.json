@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "aliases": {
     "e kirà": "kira",
     "ekirà": "kira",
@@ -9,6 +9,15 @@
     "ehi kira": "kira"
   },
   "intents": {
+    "triage_mail": [
+      "mail che vale la pena leggere",
+      "vale la pena leggere stasera",
+      "possono aspettare domani",
+      "che c'è di importante nelle mail",
+      "c'è qualcosa di urgente nelle mail",
+      "fammi il punto delle mail",
+      "riassumi le mail"
+    ],
     "latest_mail": [
       "ultima mail",
       "ultima email",
