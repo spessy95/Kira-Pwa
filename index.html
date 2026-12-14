@@ -71,7 +71,7 @@
       background: rgba(59, 130, 246, 0.16);
       color: #bfdbfe;
     }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     button {
       border: 0;
       border-radius: 10px;
@@ -81,6 +81,7 @@
       font-weight: 600;
       font-size: 0.81rem;
       cursor: pointer;
+      touch-action: manipulation;
     }
     button.primary { background: var(--accent); color: #fff; padding: 12px 16px; font-size: 0.95rem; }
     button.on { background: #1d4ed8; color: #fff; }
@@ -96,10 +97,10 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    .cmdRow { display: flex; gap: 8px; }
+    .cmdRow { display: flex; gap: 8px; flex-wrap: wrap; }
     input[type=text], input[type=password], textarea {
       flex: 1;
-      min-width: 0;
+      min-width: 140px;
       padding: 11px;
       border-radius: 10px;
       border: 1px solid #334155;
@@ -109,7 +110,7 @@
       touch-action: manipulation;
       font-family: inherit;
     }
-    textarea { width: 100%; min-height: 84px; margin-top: 8px; font-family: monospace; font-size: 0.8rem; }
+    textarea { width: 100%; min-height: 84px; margin-top: 8px; font-family: monospace; font-size: 0.85rem; }
     .live { min-height: 20px; margin-top: 8px; font-size: 0.86rem; color: #38bdf8; font-style: italic; }
     .reply {
       margin-top: 10px;
@@ -179,7 +180,7 @@
         <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
       </div>
       <div class="boxSep">
-        <div class="muted">Alternativa rapida da appunti (se su Android il download/file non si apre):</div>
+        <div class="muted">Alternativa rapida da appunti:</div>
         <div class="chips" style="margin-top:6px;">
           <button type="button" onclick="copyBackupText()">📋 Copia JSON negli appunti</button>
           <button type="button" onclick="restoreFromText()">📥 Ripristina dal testo qui sotto</button>
@@ -224,7 +225,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.6 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
+      <div id="replyBox" class="reply">Kira v1.6 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -261,8 +262,12 @@
     const KEY_STORAGE = 'kira_gemini_byok';
     const MAIL_URL_KEY = 'kira_mail_script_url';
     const MAIL_TOK_KEY = 'kira_mail_script_token';
+
     let lastMailList = [];
     let pendingMailReply = null;
+    let silenceTimer = null;
+    let lastSpeech = '';
+    let wakeActive = false;
 
     document.getElementById('appVerBadge').textContent = APP_VERSION;
     document.getElementById('verSettings').textContent = APP_VERSION;
@@ -301,9 +306,12 @@
     let ttsOn = true;
     let aiOn = false;
     let busy = false;
-    let silenceTimer = null;
-    let lastSpeech = '';
-    let wakeActive = false;
+
+    function nowStr() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
 
     function saveSnapshot() {
       try {
@@ -561,12 +569,6 @@
       speak(text);
     }
 
-    function nowStr() {
-      const d = new Date();
-      const p = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-    }
-
     function evalLocalMath(raw) {
       const low = raw.toLowerCase().trim();
       const mIva = low.match(/(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(?:più|piu|\+)\s*iva(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);
@@ -655,11 +657,7 @@
           subject: readRes.message.subject,
           body: bodyTxt
         };
-        return `Bozza pronta per: ${readRes.message.from}
-Oggetto: ${readRes.message.subject}
-Testo: "${bodyTxt}"
-
-Dimmi "conferma invio" per inviarla oppure "salva bozza".`;
+        return `Bozza pronta per: ${readRes.message.from}\nOggetto: ${readRes.message.subject}\nTesto: "${bodyTxt}"\n\nDimmi "conferma invio" per inviarla oppure "salva bozza".`;
       }
 
       const mRead = low.match(/^(?:leggi|apri)\s+(?:la\s+)?(?:mail|email|messaggio)(?:\s+(?:numero\s*|n\.?\s*)?(\d+))?$/i);
@@ -670,11 +668,7 @@ Dimmi "conferma invio" per inviarla oppure "salva bozza".`;
           return `Impossibile leggere la mail ${idx}: ${res.error || 'non trovata'}.`;
         }
         const m = res.message;
-        return `Mail ${idx}
-Da: ${m.from}
-Oggetto: ${m.subject}
-
-${m.body.slice(0, 1200)}`;
+        return `Mail ${idx}\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
       }
 
       if (/(?:ultime\s+mail|nuove\s+mail|controlla\s+(?:la\s+)?posta|leggi\s+(?:le\s+)?mail|che\s+mail\s+ho)/i.test(low)) {
@@ -687,9 +681,7 @@ ${m.body.slice(0, 1200)}`;
         const lines = lastMailList.map((item) =>
           `${item.index}. Da: ${item.from} — Oggetto: ${item.subject} (${item.snippet.slice(0, 90)})`
         );
-        return 'Ultime mail:
-' + lines.join('
-');
+        return 'Ultime mail:\n' + lines.join('\n');
       }
 
       return null;
