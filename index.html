@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.10</span>
+        <span id="appVerBadge" class="ver">v1.11</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.10</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.11</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.10 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.11 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.10';
+    const APP_VERSION = 'v1.11';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -493,26 +493,45 @@
 
     async function callMailBridge(payload) {
       const cfg = getMailConfig();
-      if (!cfg.url || !cfg.token) {
+      const cleanUrl = cfg.url.replace(/\s+/g, '');
+      const cleanTok = cfg.token.replace(/\s+/g, '');
+      if (!cleanUrl || !cleanTok) {
         return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };
+      }
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(cleanUrl)) {
+        return { ok: false, error: 'URL Web App non valido: deve iniziare con https://script.google.com/macros/s/ e finire con /exec.' };
       }
       document.getElementById('replyBox').textContent = 'Controllo Gmail...';
       try {
-        const sep = cfg.url.includes('?') ? '&' : '?';
-        const fullUrl = cfg.url + sep + 'token=' + encodeURIComponent(cfg.token);
-        const res = await fetch(fullUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(Object.assign({ token: cfg.token }, payload))
-        });
+        const isReadAction = payload && (payload.action === 'list' || payload.action === 'read');
+        let res;
+        if (isReadAction) {
+          const qs = new URLSearchParams({
+            token: cleanTok,
+            action: payload.action,
+            limit: String(payload.limit || 10),
+            index: String(payload.index || 1)
+          });
+          res = await fetch(cleanUrl + '?' + qs.toString(), {
+            method: 'GET',
+            redirect: 'follow'
+          });
+        } else {
+          res = await fetch(cleanUrl + '?token=' + encodeURIComponent(cleanTok), {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({ token: cleanTok }, payload))
+          });
+        }
         const txt = await res.text();
         try {
           return JSON.parse(txt);
         } catch (e) {
-          return { ok: false, error: 'Risposta non valida dallo script Google (verifica che sia pubblicato come Web App con accesso Chiunque).' };
+          return { ok: false, error: 'Lo script Google ha risposto con HTML invece di JSON (verifica che la Web App sia distribuita con accesso "Chiunque").' };
         }
       } catch (err) {
-        return { ok: false, error: 'Errore connessione bridge Gmail: ' + (err.message || err) };
+        return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };
       }
     }
 
