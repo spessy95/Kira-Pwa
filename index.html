@@ -151,7 +151,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.2</span>
+        <span id="appVerBadge" class="ver">v1.3</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -193,7 +193,7 @@
         <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.2</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.3</span>)</button>
       </div>
       <div class="muted" style="margin-top:8px;">I dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>
@@ -210,7 +210,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.2 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
+      <div id="replyBox" class="reply">Kira v1.3 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
     </div>
 
     <div class="tabs">
@@ -241,7 +241,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -285,6 +285,7 @@
     let busy = false;
     let silenceTimer = null;
     let lastSpeech = '';
+    let wakeActive = false;
 
     function saveSnapshot() {
       try {
@@ -658,10 +659,17 @@
       return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Nessuna risposta.';
     }
 
-    function parseWakeCommand(t) {
-      const m = t.match(/(?:ehi|hey|ok|ciao)\s+k+i+r+a+[\s,.:;-]*(.*)/i);
-      if (!m) return null;
-      return (m[1] || '').trim() || 'riassunto giornata';
+    function extractAfterWake(t) {
+      const clean = String(t || '').trim();
+      if (!clean) return { matched: false, after: '' };
+      const re = /(?:ehi|hey|ok|ciao)\s+k+i+r+a+[\s,.:;-]*/gi;
+      let match;
+      let lastIdx = -1;
+      while ((match = re.exec(clean)) !== null) {
+        lastIdx = match.index + match[0].length;
+      }
+      if (lastIdx === -1) return { matched: false, after: '' };
+      return { matched: true, after: clean.slice(lastIdx).trim() };
     }
 
     function stopMic() {
@@ -673,6 +681,7 @@
       const text = String(raw || '').trim();
       if (!text || busy) return;
       busy = true;
+      wakeActive = false;
       stopMic();
       lastSpeech = '';
       document.getElementById('cmdInput').value = '';
@@ -706,14 +715,12 @@
       if (micOn) startMic();
     }
 
-    function scheduleAutoSend(txt) {
+    function scheduleAutoSend(cmdText) {
       clearTimeout(silenceTimer);
-      const clean = txt.trim();
-      if (!clean || busy) return;
-      const cmd = parseWakeCommand(clean);
-      if (!cmd) return;
+      const clean = String(cmdText || '').trim();
+      if (!clean || busy || !wakeActive) return;
       silenceTimer = setTimeout(() => {
-        if (!busy && micOn) runCommand(cmd);
+        if (!busy && micOn && wakeActive) runCommand(clean);
       }, 1800);
     }
 
@@ -730,7 +737,8 @@
         rec.interimResults = true;
         rec.continuous = true;
         lastSpeech = '';
-        badge.textContent = 'Locale • Ascolto "Ehi Kira"';
+        wakeActive = false;
+        badge.textContent = 'Locale • In attesa di "Ehi Kira"';
         badge.classList.remove('off');
 
         rec.onresult = (ev) => {
@@ -738,10 +746,24 @@
           let full = '';
           for (let i = 0; i < ev.results.length; i++) full += ev.results[i][0].transcript + ' ';
           full = full.trim();
-          lastSpeech = full;
-          document.getElementById('cmdInput').value = full;
-          live.textContent = full ? `Sento: "${full}" (invio tra 1.8s)` : '';
-          scheduleAutoSend(full);
+          const info = extractAfterWake(full);
+          if (info.matched) {
+            wakeActive = true;
+            badge.textContent = 'Kira attiva • Scrivo il comando';
+            lastSpeech = info.after;
+            document.getElementById('cmdInput').value = info.after;
+            live.textContent = info.after
+              ? `Scrivo: "${info.after}" (invio tra 1.8s)`
+              : 'Ti ascolto... dimmi cosa scrivere.';
+            if (info.after) scheduleAutoSend(info.after);
+          } else if (wakeActive) {
+            lastSpeech = full;
+            document.getElementById('cmdInput').value = full;
+            live.textContent = full ? `Scrivo: "${full}" (invio tra 1.8s)` : 'Ti ascolto...';
+            if (full) scheduleAutoSend(full);
+          } else {
+            live.textContent = full ? `In attesa di "Ehi Kira" (sentito: "${full}")` : '';
+          }
         };
 
         rec.onerror = (ev) => {
@@ -749,6 +771,7 @@
           const errCode = ev && ev.error ? ev.error : '';
           if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
             micOn = false;
+            wakeActive = false;
             document.getElementById('btnMic').textContent = 'Mic: OFF';
             badge.textContent = 'Locale • Usa mic tastiera';
             live.textContent = '';
@@ -762,7 +785,7 @@
           lastSpeech = '';
           rec = null;
           if (!micOn || busy) return;
-          if (pending && parseWakeCommand(pending)) {
+          if (wakeActive && pending) {
             scheduleAutoSend(pending);
           } else {
             setTimeout(() => { if (micOn && !busy && !rec) startMic(); }, 1200);
