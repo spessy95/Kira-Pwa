@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.8</span>
+        <span id="appVerBadge" class="ver">v1.9</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.8</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.9</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.8 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.9 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.8';
+    const APP_VERSION = 'v1.9';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -268,7 +268,7 @@
     const DEFAULT_DICT = {
       aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira" },
       intents: {
-        latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi ultima mail"],
+        latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi la mia mail", "leggi ultima mail", "apri la mia mail"],
         list_mail: ["ultime mail", "nuove mail", "controlla posta", "controlla la posta", "leggi le mail", "leggi mail", "che mail ho"],
         read_mail_prefix: ["leggi mail", "leggi la mail", "leggi la mia mail", "apri mail", "apri la mail", "leggi email", "leggi messaggio"],
         reply_mail_prefixes: ["rispondi alla mail", "rispondi a mail", "rispondi a", "rispondi"],
@@ -495,14 +495,24 @@
       if (!cfg.url || !cfg.token) {
         return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };
       }
-      const sep = cfg.url.includes('?') ? '&' : '?';
-      const fullUrl = cfg.url + sep + 'token=' + encodeURIComponent(cfg.token);
-      const res = await fetch(fullUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ token: cfg.token }, payload))
-      });
-      return await res.json();
+      document.getElementById('replyBox').textContent = 'Controllo Gmail...';
+      try {
+        const sep = cfg.url.includes('?') ? '&' : '?';
+        const fullUrl = cfg.url + sep + 'token=' + encodeURIComponent(cfg.token);
+        const res = await fetch(fullUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ token: cfg.token }, payload))
+        });
+        const txt = await res.text();
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          return { ok: false, error: 'Risposta non valida dallo script Google (verifica che sia pubblicato come Web App con accesso Chiunque).' };
+        }
+      } catch (err) {
+        return { ok: false, error: 'Errore connessione bridge Gmail: ' + (err.message || err) };
+      }
     }
 
     function buildBackupPayload() {

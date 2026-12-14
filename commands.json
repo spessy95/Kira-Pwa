@@ -1,10 +1,12 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "aliases": {
-    "e kirà": "ehi kira",
-    "ekirà": "ehi kira",
-    "ekira": "ehi kira",
-    "e kira": "ehi kira"
+    "e kirà": "kira",
+    "ekirà": "kira",
+    "ekira": "kira",
+    "e kira": "kira",
+    "e i kira": "kira",
+    "ehi kira": "kira"
   },
   "intents": {
     "latest_mail": [
@@ -12,8 +14,10 @@
       "ultima email",
       "ultimo messaggio",
       "leggi la mia ultima mail",
+      "leggi la mia mail",
       "leggi ultima mail",
       "apri ultima mail",
+      "apri la mia mail",
       "che dice l'ultima mail",
       "dimmi l'ultima mail"
     ],
@@ -23,6 +27,7 @@
       "controlla posta",
       "controlla la posta",
       "leggi le mail",
+      "leggi le mie mail",
       "leggi mail",
       "che mail ho",
       "ci sono mail"

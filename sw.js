@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kira-pwa-v1.8';
+const CACHE_NAME = 'kira-pwa-v1.9';
 const ASSETS = ['./', './index.html', './commands.json', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
