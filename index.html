@@ -151,7 +151,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.3</span>
+        <span id="appVerBadge" class="ver">v1.4</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -159,8 +159,10 @@
         <button type="button" id="btnAi" onclick="toggleAi()">AI: OFF</button>
         <button type="button" id="btnMic" onclick="toggleMic()">Mic: ON</button>
         <button type="button" id="btnTts" onclick="toggleTts()">Voce: ON</button>
-        <button type="button" class="ok" onclick="toggleBackup()">💾 Backup</button>
-        <button type="button" onclick="toggleSettings()">⚙️</button>
+        <div style="display:inline-flex;gap:6px;align-items:center;">
+          <button type="button" class="ok" onclick="toggleBackup()">💾 Backup</button>
+          <button type="button" onclick="toggleSettings()" title="Impostazioni">⚙️</button>
+        </div>
       </div>
     </div>
 
@@ -193,7 +195,7 @@
         <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.3</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.4</span>)</button>
       </div>
       <div class="muted" style="margin-top:8px;">I dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>
@@ -210,7 +212,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.3 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
+      <div id="replyBox" class="reply">Kira v1.4 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
     </div>
 
     <div class="tabs">
@@ -241,7 +243,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.3';
+    const APP_VERSION = 'v1.4';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
