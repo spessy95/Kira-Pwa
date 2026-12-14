@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kira-pwa-v1.11';
+const CACHE_NAME = 'kira-pwa-v1.12';
 const ASSETS = ['./', './index.html', './commands.json', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -20,7 +20,13 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.hostname.includes('googleapis.com')) return;
+  if (
+    url.hostname.includes('googleapis.com') ||
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('script.googleusercontent.com')
+  ) {
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then((res) => {
