@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.19</span>
+        <span id="appVerBadge" class="ver">v1.20</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.19</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.20</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.19 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.20 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.19';
+    const APP_VERSION = 'v1.20';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -920,7 +920,7 @@
     }
 
     
-// === KIRA v1.19: Comandi diretti per nuova mail e Google Calendar ===
+// === KIRA v1.20: Comandi diretti per nuova mail e Google Calendar ===
 async function handleNewMailAndCalendar(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
@@ -1015,7 +1015,7 @@ window.handleNewMailAndCalendar = handleNewMailAndCalendar;
 
 
     
-// === KIRA v1.19: Comando rapido Expense Manager ===
+// === KIRA v1.20: Comando rapido Expense Manager ===
 function guessExpenseCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
@@ -1044,6 +1044,125 @@ function guessExpenseCategory(text) {
       }
     }
     window.openExpenseManagerApp = openExpenseManagerApp;
+
+    
+    // === KIRA v1.20: Triage 100% locale notifiche WhatsApp ===
+    const WA_STORE_KEY = 'kira_wa_notifs_v1';
+
+    function loadWaNotifs() {
+      try {
+        const raw = localStorage.getItem(WA_STORE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveWaNotifs(list) {
+      try {
+        localStorage.setItem(WA_STORE_KEY, JSON.stringify((list || []).slice(0, 60)));
+      } catch (e) {}
+    }
+
+    function pushWaNotif(sender, text, ts) {
+      const from = String(sender || 'Sconosciuto').trim();
+      const body = String(text || '').trim();
+      if (!body) return;
+      const list = loadWaNotifs();
+      list.unshift({
+        from,
+        text: body,
+        ts: ts || new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
+        isGroup: from.includes(':') || from.includes('@')
+      });
+      saveWaNotifs(list);
+    }
+
+    (function ingestWaFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const waFrom = params.get('wa_from');
+        const waText = params.get('wa_text');
+        if (waText) {
+          pushWaNotif(waFrom || 'WhatsApp', waText);
+          params.delete('wa_from');
+          params.delete('wa_text');
+          const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+          window.history.replaceState({}, '', cleanUrl);
+        }
+      } catch (e) {}
+    })();
+
+    function triageWhatsAppLocal() {
+      const list = loadWaNotifs();
+      if (!list.length) {
+        return 'Nessuna notifica WhatsApp salvata al momento. Collega MacroDroid o incolla un messaggio con "segna whatsapp Mittente: testo".';
+      }
+
+      const urgentRx = /urgente|subito|chiamami|chiama|dove sei|arrivo|arrivato|ritardo|lavoro|turno|pressa|stampo|cantiere|geometra|notaio|banca|mutuo|dottore|visita|problema|guasto|fermo|domani|stasera|oggi|ora|prezzo|preventivo|bonifico|pagare|scadenza|\?/i;
+      const lowRx = /buongiorno|buonanotte|auguri|sticker|gif|video|audio|foto|offerta|sconto|promo|inoltrato/i;
+
+      const important = [];
+      const later = [];
+
+      list.slice(0, 20).forEach((m) => {
+        const full = `${m.from} ${m.text}`;
+        if (urgentRx.test(full) && !lowRx.test(m.text)) {
+          important.push(`- ${m.from} (${m.ts}): ${m.text}`);
+        } else if (!m.isGroup && m.text.length > 25 && !lowRx.test(m.text)) {
+          important.push(`- ${m.from} (${m.ts}): ${m.text}`);
+        } else {
+          later.push(`- ${m.from} (${m.ts}): ${m.text.slice(0, 70)}${m.text.length > 70 ? '...' : ''}`);
+        }
+      });
+
+      let out = '';
+      if (important.length) {
+        out += `Da leggere subito (${important.length}):
+` + important.join('
+');
+      } else {
+        out += 'Nessun messaggio WhatsApp urgente rilevato.';
+      }
+      if (later.length) {
+        out += `
+
+Possono aspettare (${later.length}):
+` + later.slice(0, 8).join('
+');
+      }
+      return out;
+    }
+
+    function handleWhatsAppCommand(cmdText) {
+      const txt = String(cmdText || '').trim();
+      const low = txt.toLowerCase();
+
+      if (/^(pulisci whatsapp|svuota whatsapp|azzera whatsapp)/i.test(low)) {
+        saveWaNotifs([]);
+        return 'Archivio notifiche WhatsApp svuotato.';
+      }
+
+      if (/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)/i.test(low)) {
+        const rest = txt.replace(/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)[:\s-]*/i, '').trim();
+        const parts = rest.split(':');
+        if (parts.length >= 2) {
+          pushWaNotif(parts[0].trim(), parts.slice(1).join(':').trim());
+        } else {
+          pushWaNotif('WhatsApp', rest);
+        }
+        return 'Notifica WhatsApp registrata in locale per il triage.';
+      }
+
+      if (/^(controlla whatsapp|messaggi whatsapp|whatsapp|triage whatsapp|leggi whatsapp|ci sono messaggi whatsapp)/i.test(low)) {
+        return triageWhatsAppLocal();
+      }
+
+      return null;
+    }
+    window.handleWhatsAppCommand = handleWhatsAppCommand;
+
 
     function handleExpenseCommand(cmdText) {
   const txt = String(cmdText || '').trim();
@@ -1135,7 +1254,14 @@ window.handleExpenseCommand = handleExpenseCommand;
       const clean = text.replace(/^(chiedi a gemini|gemini)[:,\s]*/i, '').trim() || text;
 
       if (!forceAi) {
-                        const expOut = handleExpenseCommand(clean);
+                                const waOut = handleWhatsAppCommand(clean);
+        if (waOut) {
+          setReply(waOut);
+          busy = false;
+          if (micOn) startMic();
+          return;
+        }
+        const expOut = handleExpenseCommand(clean);
         if (expOut) {
           setReply(expOut);
           busy = false;
@@ -1279,7 +1405,7 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.19: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.20: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
