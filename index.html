@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.31</span>
+        <span id="appVerBadge" class="ver">v1.32</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.31</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.32</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.31 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.32 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.31';
+    const APP_VERSION = 'v1.32';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -266,7 +266,7 @@
     const DICT_KEY = 'kira_commands_dict_v1';
 
     const DEFAULT_DICT = {
-      aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira", "echira": "ehi kira", "e chira": "ehi kira" },
+      aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira", "echira": "ehi kira", "e chira": "ehi kira", "ehi chira": "ehi kira", "e chiira": "ehi kira", "hey kira": "ehi kira", "a kira": "ehi kira" },
       intents: {
         triage_mail: ["mail che vale la pena leggere", "vale la pena leggere stasera", "possono aspettare domani", "che c'è di importante nelle mail", "c'è qualcosa di urgente nelle mail", "fammi il punto delle mail", "riassumi le mail"],
         latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi la mia mail", "leggi ultima mail", "apri la mia mail"],
@@ -920,7 +920,7 @@
     }
 
     
-// === KIRA v1.31: Comandi diretti per nuova mail e Google Calendar ===
+// === KIRA v1.32: Comandi diretti per nuova mail e Google Calendar ===
 async function handleNewMailAndCalendar(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
@@ -1015,7 +1015,7 @@ window.handleNewMailAndCalendar = handleNewMailAndCalendar;
 
 
     
-// === KIRA v1.31: Comando rapido Expense Manager ===
+// === KIRA v1.32: Comando rapido Expense Manager ===
 function guessExpenseCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
@@ -1046,7 +1046,7 @@ function guessExpenseCategory(text) {
     window.openExpenseManagerApp = openExpenseManagerApp;
 
     
-    // === KIRA v1.31: Triage 100% locale notifiche WhatsApp ===
+    // === KIRA v1.32: Triage 100% locale notifiche WhatsApp ===
     const WA_STORE_KEY = 'kira_wa_notifs_v1';
 
     function loadWaNotifs() {
@@ -1215,7 +1215,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.31: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.32: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -1237,7 +1237,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.31: Microfono continuo dopo comandi/errori ===
+// === KIRA v1.32: Microfono continuo dopo comandi/errori ===
 (function kiraMicKeepAlive() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1263,7 +1263,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     
 
-// === KIRA v1.31: Stop/abort sicuro di rec residuo e riavvio ordinato ===
+// === KIRA v1.32: Stop/abort sicuro di rec residuo e riavvio ordinato ===
 (function kiraCleanMicV31() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1455,7 +1455,7 @@ window.handleExpenseCommand = handleExpenseCommand;
             live.textContent = '';
             return;
           }
-          setTimeout(() => { if (micOn && !busy && !rec) startMic(); }, 1500);
+          setTimeout(() => { if (micOn && !busy && !rec && document.visibilityState === 'visible') startMic(); }, 2500);
         };
 
         rec.onend = () => {
@@ -1466,7 +1466,7 @@ window.handleExpenseCommand = handleExpenseCommand;
           if (wakeActive && pending) {
             scheduleAutoSend(pending);
           } else {
-            setTimeout(() => { if (micOn && !busy && !rec) startMic(); }, 1200);
+            setTimeout(() => { if (micOn && !busy && !rec && document.visibilityState === 'visible') startMic(); }, 2200);
           }
         };
 
@@ -1500,7 +1500,7 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.31: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.32: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
