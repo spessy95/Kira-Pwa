@@ -216,7 +216,7 @@
 
     <div class="panel">
       <form id="cmdForm" class="cmdRow">
-        <input id="cmdInput" type="text" placeholder="Di 'Ehi Kira...' o scrivi un comando..." required>
+        <input id="cmdInput" type="text" placeholder="Di 'Kira...' o scrivi un comando..." required>
         <button type="submit" class="primary">Invia</button>
       </form>
       <div id="liveLine" class="live"></div>
@@ -872,7 +872,7 @@
     function extractAfterWake(t) {
       const clean = String(t || '').trim();
       if (!clean) return { matched: false, after: '' };
-      const re = /(?:ehi|hey|ok|ciao)\s+k+i+r+a+[\s,.:;-]*/gi;
+      const re = /(?:(?:ehi|hey|ok|ciao|e\s+i)\s+)?[ck]+i+r+[aàe]+[\s,.:;-]*/gi;
       let match;
       let lastIdx = -1;
       while ((match = re.exec(clean)) !== null) {
@@ -955,7 +955,7 @@
         rec.continuous = true;
         lastSpeech = '';
         wakeActive = false;
-        badge.textContent = 'Locale • In attesa di "Ehi Kira"';
+        badge.textContent = 'Locale • In attesa di "Kira"';
         badge.classList.remove('off');
 
         rec.onresult = (ev) => {
@@ -979,7 +979,7 @@
             live.textContent = full ? `Scrivo: "${full}" (invio tra 1.8s)` : 'Ti ascolto...';
             if (full) scheduleAutoSend(full);
           } else {
-            live.textContent = full ? `In attesa di "Ehi Kira" (sentito: "${full}")` : '';
+            live.textContent = full ? `In attesa di "Kira" (sentito: "${full}")` : '';
           }
         };
 
