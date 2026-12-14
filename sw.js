@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kira-cache-v1.12';
+const CACHE_NAME = 'kira-cache-v1.13';
 const CORE_ASSETS = [
   './',
   './index.html',
