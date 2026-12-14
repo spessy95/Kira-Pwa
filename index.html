@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <title>Kira</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a29;
+      --card2: #0e1420;
+      --border: #243047;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --ok: #22c55e;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 1.35rem; }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--ok);
+      background: rgba(34, 197, 94, 0.14);
+      color: #bbf7d0;
+    }
+    .badge.off {
+      border-color: #f43f5e;
+      background: rgba(244, 63, 94, 0.14);
+      color: #fecdd3;
+    }
+    .badge.cloud {
+      border-color: var(--blue);
+      background: rgba(59, 130, 246, 0.16);
+      color: #bfdbfe;
+    }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      background: #232f46;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; padding: 12px 16px; font-size: 0.95rem; }
+    button.on { background: #1d4ed8; color: #fff; }
+    button.danger { background: #7f1d1d; color: #fecaca; padding: 5px 8px; font-size: 0.75rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 11px; text-align: center; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .tab.active { border-color: var(--accent); background: #1c2438; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .cmdRow { display: flex; gap: 8px; }
+    input[type=text], input[type=password] {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: var(--card2);
+      color: var(--text);
+      font-size: 0.98rem;
+    }
+    .live { min-height: 20px; margin-top: 8px; font-size: 0.86rem; color: #38bdf8; font-style: italic; }
+    .reply {
+      margin-top: 10px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      white-space: pre-wrap;
+      line-height: 1.4;
+      font-size: 0.94rem;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip { background: #1e293b; font-size: 0.78rem; padding: 7px 10px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media(min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .list { list-style: none; margin: 8px 0 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--card2);
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.88rem;
+    }
+    .item small { color: #38bdf8; display: block; font-size: 0.76rem; }
+    .kpiRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { background: var(--card2); border: 1px solid #1e293b; border-radius: 10px; padding: 10px; text-align: center; }
+    .kpi span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .kpi strong { font-size: 1.05rem; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Kira</h1>
+        <span id="micBadge" class="badge">Locale • 0 consumo</span>
+        <span id="aiBadge" class="badge off">Gemini: OFF</span>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnAi" onclick="toggleAi()">AI: OFF</button>
+        <button type="button" id="btnMic" onclick="toggleMic()">Mic: ON</button>
+        <button type="button" id="btnTts" onclick="toggleTts()">Voce: ON</button>
+        <button type="button" onclick="toggleSettings()">Impostazioni</button>
+      </div>
+    </div>
+
+    <div id="settingsBox" class="panel hidden">
+      <strong>Configurazione & Backup Locale</strong>
+      <div class="cmdRow" style="margin-top:8px;">
+        <input id="apiKeyInput" type="password" placeholder="Chiave API Gemini (AIza...)">
+        <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>
+      </div>
+      <div class="chips" style="margin-top:10px;">
+        <button type="button" onclick="exportBackup()">Esporta Backup JSON</button>
+        <button type="button" onclick="document.getElementById('importFile').click()">Importa Backup JSON</button>
+        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importBackup(event)">
+      </div>
+      <div class="muted" style="margin-top:8px;">Dati in localStorage. Calendario, note, calcoli e gestionale non consumano API.</div>
+    </div>
+
+    <div class="panel">
+      <form id="cmdForm" class="cmdRow">
+        <input id="cmdInput" type="text" placeholder="Di 'Ehi Kira...' o scrivi un comando..." required>
+        <button type="submit" class="primary">Invia</button>
+      </form>
+      <div id="liveLine" class="live"></div>
+      <div class="chips">
+        <button type="button" class="chip" onclick="runCommand('riassunto giornata')">Riassunto</button>
+        <button type="button" class="chip" onclick="runCommand('quali impegni ho')">Impegni</button>
+        <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
+        <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
+      </div>
+      <div id="replyBox" class="reply">Kira pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" id="tabBtn1" class="tab active" onclick="setTab('agenda')">Agenda & Note</button>
+      <button type="button" id="tabBtn2" class="tab" onclick="setTab('conti')">Gestionale & Calcoli</button>
+    </div>
+
+    <div id="tabAgenda" class="grid">
+      <div class="panel">
+        <strong>Impegni & Calendario</strong>
+        <ul id="eventsList" class="list"></ul>
+      </div>
+      <div class="panel">
+        <strong>Note Rapide</strong>
+        <ul id="notesList" class="list"></ul>
+      </div>
+    </div>
+
+    <div id="tabConti" class="panel hidden">
+      <div class="kpiRow">
+        <div class="kpi"><span>Entrate</span><strong id="kpiIn">0,00 €</strong></div>
+        <div class="kpi"><span>Uscite</span><strong id="kpiOut">0,00 €</strong></div>
+        <div class="kpi"><span>Saldo</span><strong id="kpiBal">0,00 €</strong></div>
+      </div>
+      <strong>Ultimi movimenti salvati</strong>
+      <ul id="ledgerList" class="list"></ul>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const DB_KEY = 'kira_db_v1';
+    const KEY_STORAGE = 'kira_gemini_byok';
+
+    function loadDb() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+        return {
+          events: Array.isArray(raw.events) ? raw.events : [],
+          notes: Array.isArray(raw.notes) ? raw.notes : [],
+          ledger: Array.isArray(raw.ledger) ? raw.ledger : [],
+          tab: raw.tab || 'agenda'
+        };
+      } catch (e) {
+        return { events: [], notes: [], ledger: [], tab: 'agenda' };
+      }
+    }
+
+    let db = loadDb();
+    let rec = null;
+    let micOn = true;
+    let ttsOn = true;
+    let aiOn = false;
+    let busy = false;
+    let silenceTimer = null;
+    let lastSpeech = '';
+
+    function saveDb() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      render();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fmtEuro(n) {
+      return Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function render() {
+      document.getElementById('tabBtn1').classList.toggle('active', db.tab === 'agenda');
+      document.getElementById('tabBtn2').classList.toggle('active', db.tab === 'conti');
+      document.getElementById('tabAgenda').classList.toggle('hidden', db.tab !== 'agenda');
+      document.getElementById('tabConti').classList.toggle('hidden', db.tab !== 'conti');
+
+      const evUl = document.getElementById('eventsList');
+      evUl.innerHTML = db.events.length
+        ? db.events.map((ev, i) => `<li class="item"><div><small>${esc(ev.when)}</small>${esc(ev.title)}</div><button type="button" class="danger" onclick="delItem('events',${i})">X</button></li>`).join('')
+        : '<li class="muted">Nessun impegno salvato.</li>';
+
+      const noUl = document.getElementById('notesList');
+      noUl.innerHTML = db.notes.length
+        ? db.notes.map((no, i) => `<li class="item"><div><small>${esc(no.ts)}</small>${esc(no.text)}</div><button type="button" class="danger" onclick="delItem('notes',${i})">X</button></li>`).join('')
+        : '<li class="muted">Nessuna nota salvata.</li>';
+
+      let entrate = 0, uscite = 0;
+      db.ledger.forEach((m) => { if (m.type === 'in') entrate += m.amount; else uscite += m.amount; });
+      document.getElementById('kpiIn').textContent = fmtEuro(entrate);
+      document.getElementById('kpiOut').textContent = fmtEuro(uscite);
+      document.getElementById('kpiBal').textContent = fmtEuro(entrate - uscite);
+
+      const ledUl = document.getElementById('ledgerList');
+      ledUl.innerHTML = db.ledger.length
+        ? db.ledger.slice().reverse().map((m, revIdx) => {
+            const origIdx = db.ledger.length - 1 - revIdx;
+            const sign = m.type === 'in' ? '+' : '-';
+            return `<li class="item"><div><small>${esc(m.ts)} • ${m.type === 'in' ? 'Entrata' : 'Spesa'}</small>${sign}${fmtEuro(m.amount)} — ${esc(m.desc)}</div><button type="button" class="danger" onclick="delItem('ledger',${origIdx})">X</button></li>`;
+          }).join('')
+        : '<li class="muted">Nessun movimento (es. "spesa 35 gasolio" o "entrata 150").</li>';
+    }
+
+    function setTab(t) { db.tab = t; saveDb(); }
+    function delItem(col, idx) { db[col].splice(idx, 1); saveDb(); }
+
+    function toggleSettings() {
+      const box = document.getElementById('settingsBox');
+      box.classList.toggle('hidden');
+      document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      if (val) { localStorage.setItem(KEY_STORAGE, val); setReply('Chiave API Gemini salvata localmente.'); }
+      else { localStorage.removeItem(KEY_STORAGE); setReply('Chiave API Gemini rimossa.'); }
+      document.getElementById('settingsBox').classList.add('hidden');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kira_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          db = {
+            events: Array.isArray(parsed.events) ? parsed.events : [],
+            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+            ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
+            tab: parsed.tab || 'agenda'
+          };
+          saveDb();
+          setReply('Backup importato.');
+        } catch (e) { setReply('JSON non valido.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleAi() {
+      aiOn = !aiOn;
+      document.getElementById('btnAi').textContent = aiOn ? 'AI: ON' : 'AI: OFF';
+      document.getElementById('btnAi').classList.toggle('on', aiOn);
+      const badge = document.getElementById('aiBadge');
+      badge.textContent = aiOn ? 'Gemini: ON' : 'Gemini: OFF';
+      badge.className = 'badge ' + (aiOn ? 'cloud' : 'off');
+    }
+
+    function toggleTts() {
+      ttsOn = !ttsOn;
+      document.getElementById('btnTts').textContent = ttsOn ? 'Voce: ON' : 'Voce: OFF';
+      if (!ttsOn && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    }
+
+    function speak(text) {
+      if (!ttsOn || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text.replace(/[*_`#]+/g, ' ').trim());
+        u.lang = 'it-IT';
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function setReply(text) {
+      document.getElementById('replyBox').textContent = text;
+      speak(text);
+    }
+
+    function nowStr() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function evalLocalMath(raw) {
+      const low = raw.toLowerCase().trim();
+      const mIva = low.match(/(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(?:più|piu|\+)\s*iva(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);
+      if (mIva) {
+        const base = parseFloat(mIva[1].replace(',', '.'));
+        const aliq = mIva[2] ? parseFloat(mIva[2].replace(',', '.')) : 22;
+        const tot = base * (1 + aliq / 100);
+        return `${base.toFixed(2)} € + IVA ${aliq}% = ${tot.toFixed(2)} € (IVA: ${(tot - base).toFixed(2)} €)`;
+      }
+      const mScorp = low.match(/scorporo\s+iva\s+(\d+(?:[.,]\d+)?)(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);
+      if (mScorp) {
+        const lordo = parseFloat(mScorp[1].replace(',', '.'));
+        const aliq = mScorp[2] ? parseFloat(mScorp[2].replace(',', '.')) : 22;
+        const imp = lordo / (1 + aliq / 100);
+        return `Scorporo IVA ${aliq}% su ${lordo.toFixed(2)} €: Imponibile ${imp.toFixed(2)} € + IVA ${(lordo - imp).toFixed(2)} €`;
+      }
+      if (/(quanto fa|calcola|più|piu|meno|per|diviso|[+\-*/%])/.test(low)) {
+        let expr = low
+          .replace(/quanto fa|calcola/g, '')
+          .replace(/(\d+(?:[.,]\d+)?)\s*%\s*di\s*(\d+(?:[.,]\d+)?)/g, '($1/100)*$2')
+          .replace(/più|piu/g, '+')
+          .replace(/meno/g, '-')
+          .replace(/per|x/g, '*')
+          .replace(/diviso/g, '/')
+          .replace(/,/g, '.')
+          .replace(/[^0-9+\-*/(). ]/g, '')
+          .trim();
+        if (/\d\s*[+\-*/]\s*\d/.test(expr)) {
+          try {
+            const val = Function('"use strict";return (' + expr + ')')();
+            if (typeof val === 'number' && isFinite(val)) return `Risultato: ${Math.round(val * 10000) / 10000}`;
+          } catch (e) {}
+        }
+      }
+      return null;
+    }
+
+    function handleLocal(raw) {
+      const txt = raw.trim();
+      const low = txt.toLowerCase();
+
+      const calc = evalLocalMath(txt);
+      if (calc) return { ok: true, msg: calc };
+
+      const mMov = low.match(/^(spesa|uscita|entrata|incasso)\s+(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(.*)$/i);
+      if (mMov) {
+        const isIn = /^(entrata|incasso)/i.test(mMov[1]);
+        const amount = parseFloat(mMov[2].replace(',', '.'));
+        const desc = (mMov[3] || (isIn ? 'Entrata' : 'Spesa')).trim();
+        db.ledger.push({ type: isIn ? 'in' : 'out', amount, desc, ts: nowStr() });
+        db.tab = 'conti';
+        saveDb();
+        return { ok: true, msg: `${isIn ? 'Entrata' : 'Spesa'} registrata: ${fmtEuro(amount)} (${desc}).` };
+      }
+
+      if (low === 'saldo' || low.includes('riepilogo conti') || low.includes('quanto ho speso')) {
+        let entrate = 0, uscite = 0;
+        db.ledger.forEach((m) => m.type === 'in' ? entrate += m.amount : uscite += m.amount);
+        db.tab = 'conti';
+        saveDb();
+        return { ok: true, msg: `Entrate: ${fmtEuro(entrate)} | Uscite: ${fmtEuro(uscite)} | Saldo: ${fmtEuro(entrate - uscite)}.` };
+      }
+
+      if (low.includes('riassunto')) {
+        const ev = db.events.slice(-5).map((e) => `• [${e.when}] ${e.title}`);
+        const no = db.notes.slice(-5).map((n) => `• ${n.text}`);
+        if (!ev.length && !no.length) return { ok: true, msg: 'Nessun impegno o nota in memoria.' };
+        let out = 'Riassunto locale:';
+        if (ev.length) out += '\n\nImpegni:\n' + ev.join('\n');
+        if (no.length) out += '\n\nNote:\n' + no.join('\n');
+        return { ok: true, msg: out };
+      }
+
+      if (/(quali impegni|che impegni|leggi impegni|mostra impegni|calendario)/.test(low)) {
+        db.tab = 'agenda';
+        saveDb();
+        if (!db.events.length) return { ok: true, msg: 'Non hai impegni salvati.' };
+        return { ok: true, msg: 'Impegni:\n' + db.events.slice(-8).map((e) => `• [${e.when}] ${e.title}`).join('\n') };
+      }
+
+      if (/(leggi note|che note|mostra note|leggi le note)/.test(low)) {
+        db.tab = 'agenda';
+        saveDb();
+        if (!db.notes.length) return { ok: true, msg: 'Non hai note salvate.' };
+        return { ok: true, msg: 'Note:\n' + db.notes.slice(-8).map((n) => `• ${n.text}`).join('\n') };
+      }
+
+      if (low.startsWith('cerca ')) {
+        const q = txt.slice(6).trim().toLowerCase();
+        const foundN = db.notes.filter((n) => n.text.toLowerCase().includes(q)).map((n) => `Nota: ${n.text}`);
+        const foundE = db.events.filter((e) => e.title.toLowerCase().includes(q)).map((e) => `Impegno [${e.when}]: ${e.title}`);
+        const all = foundE.concat(foundN);
+        return { ok: true, msg: all.length ? all.join('\n') : `Nessun risultato per "${q}".` };
+      }
+
+      const mOra = low.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      if (mOra || /(impegn|appuntament|dentista|riunione|visita|domani|alle )/.test(low)) {
+        const d = new Date();
+        if (low.includes('domani')) d.setDate(d.getDate() + 1);
+        const p = (n) => String(n).padStart(2, '0');
+        const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        const when = mOra ? `${day} ${mOra[0]}` : day;
+        db.events.push({ when, title: txt });
+        db.tab = 'agenda';
+        saveDb();
+        return { ok: true, msg: `Impegno salvato per ${when}: ${txt}.` };
+      }
+
+      if (/^(nota|segna nota|ricordami|segnavelo|appunta)\b/i.test(low)) {
+        const clean = txt.replace(/^(segna nota:|segna nota|nota:|nota|ricordami di|ricordami|segnavelo:|segnavelo|appunta:)\s*/i, '').trim() || txt;
+        db.notes.push({ ts: nowStr(), text: clean });
+        db.tab = 'agenda';
+        saveDb();
+        return { ok: true, msg: `Nota salvata: ${clean}.` };
+      }
+
+      return { ok: false, msg: '' };
+    }
+
+    async function callGemini(prompt) {
+      const key = (localStorage.getItem(KEY_STORAGE) || '').trim();
+      if (!key) return 'Inserisci prima la tua Gemini API Key in "Impostazioni".';
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Rispondi in italiano in modo pratico, diretto e sintetico:\n' + prompt }] }]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return 'Errore Gemini API: ' + (data?.error?.message || res.status);
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Nessuna risposta.';
+    }
+
+    function stripWake(t) {
+      const m = t.match(/(?:ehi|hey|ok|ciao)\s+kira[\s,.:;-]*(.*)/i);
+      return m ? ((m[1] || '').trim() || 'riassunto giornata') : t.trim();
+    }
+
+    function stopMic() {
+      clearTimeout(silenceTimer);
+      if (rec) { try { rec.onend = null; rec.stop(); } catch (e) {} rec = null; }
+    }
+
+    async function runCommand(raw) {
+      const text = String(raw || '').trim();
+      if (!text || busy) return;
+      busy = true;
+      stopMic();
+      lastSpeech = '';
+      document.getElementById('cmdInput').value = '';
+      document.getElementById('liveLine').textContent = '';
+
+      const forceAi = /^(chiedi a gemini|gemini|spiegami|cerca online)\b/i.test(text);
+      const clean = text.replace(/^(chiedi a gemini|gemini)[:,\s]*/i, '').trim() || text;
+
+      if (!forceAi) {
+        const loc = handleLocal(clean);
+        if (loc.ok) {
+          setReply(loc.msg);
+          busy = false;
+          if (micOn) startMic();
+          return;
+        }
+      }
+
+      if (!forceAi && !aiOn) {
+        setReply('Comando non locale (0 consumo): attiva "AI: ON" oppure inizia con "chiedi a Gemini ..." per usare la tua API Key.');
+        busy = false;
+        if (micOn) startMic();
+        return;
+      }
+
+      document.getElementById('replyBox').textContent = 'Chiamo Gemini...';
+      try { setReply(await callGemini(clean)); }
+      catch (e) { setReply('Errore di rete: ' + e); }
+
+      busy = false;
+      if (micOn) startMic();
+    }
+
+    function scheduleAutoSend(txt) {
+      clearTimeout(silenceTimer);
+      if (!txt.trim() || busy) return;
+      silenceTimer = setTimeout(() => { runCommand(stripWake(txt.trim())); }, 2000);
+    }
+
+    function startMic() {
+      if (!micOn || busy) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const badge = document.getElementById('micBadge');
+      const live = document.getElementById('liveLine');
+      if (!SR) { badge.textContent = 'Locale • 0 consumo'; return; }
+      stopMic();
+      try {
+        rec = new SR();
+        rec.lang = 'it-IT';
+        rec.interimResults = true;
+        rec.continuous = true;
+        lastSpeech = '';
+        badge.textContent = 'Locale • Ascolto "Ehi Kira"';
+        badge.classList.remove('off');
+
+        rec.onresult = (ev) => {
+          if (busy) return;
+          let full = '';
+          for (let i = 0; i < ev.results.length; i++) full += ev.results[i][0].transcript + ' ';
+          full = full.trim();
+          lastSpeech = full;
+          document.getElementById('cmdInput').value = full;
+          live.textContent = full ? `Sento: "${full}" (invio tra 2s di silenzio)` : '';
+          scheduleAutoSend(full);
+        };
+
+        rec.onerror = (ev) => {
+          if (!micOn || busy) return;
+          if (ev && ev.error === 'not-allowed') { badge.textContent = 'Locale • Usa mic tastiera'; live.textContent = ''; return; }
+          setTimeout(() => { if (micOn && !busy) startMic(); }, 600);
+        };
+
+        rec.onend = () => {
+          if (!micOn || busy) return;
+          if (lastSpeech.trim()) scheduleAutoSend(lastSpeech);
+          else setTimeout(() => { if (micOn && !busy) startMic(); }, 250);
+        };
+
+        rec.start();
+      } catch (e) { badge.textContent = 'Locale • 0 consumo'; }
+    }
+
+    function toggleMic() {
+      micOn = !micOn;
+      document.getElementById('btnMic').textContent = micOn ? 'Mic: ON' : 'Mic: OFF';
+      if (micOn) startMic();
+      else { stopMic(); document.getElementById('liveLine').textContent = ''; document.getElementById('micBadge').textContent = 'Locale • Mic OFF'; }
+    }
+
+    document.addEventListener('pointerdown', () => { if (micOn && !busy && !rec) startMic(); }, { passive: true });
+    document.getElementById('cmdForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('cmdInput');
+      if (inp.value.trim()) runCommand(inp.value.trim());
+    });
+
+    render();
+    startMic();
+  </script>
+</body>
+</html>
