@@ -1,0 +1,98 @@
+{
+  "version": "1.0",
+  "aliases": {
+    "e kirà": "ehi kira",
+    "ekirà": "ehi kira",
+    "ekira": "ehi kira",
+    "e kira": "ehi kira"
+  },
+  "intents": {
+    "latest_mail": [
+      "ultima mail",
+      "ultima email",
+      "ultimo messaggio",
+      "leggi la mia ultima mail",
+      "leggi ultima mail",
+      "apri ultima mail",
+      "che dice l'ultima mail",
+      "dimmi l'ultima mail"
+    ],
+    "list_mail": [
+      "ultime mail",
+      "nuove mail",
+      "controlla posta",
+      "controlla la posta",
+      "leggi le mail",
+      "leggi mail",
+      "che mail ho",
+      "ci sono mail"
+    ],
+    "read_mail_prefix": [
+      "leggi mail",
+      "leggi la mail",
+      "leggi la mia mail",
+      "apri mail",
+      "apri la mail",
+      "leggi email",
+      "leggi messaggio"
+    ],
+    "reply_mail_prefixes": [
+      "rispondi alla mail",
+      "rispondi a mail",
+      "rispondi a",
+      "rispondi"
+    ],
+    "confirm_send": [
+      "conferma invio",
+      "conferma",
+      "invia mail",
+      "manda risposta",
+      "si invia",
+      "sì invia"
+    ],
+    "save_draft": [
+      "salva bozza",
+      "bozza"
+    ],
+    "cancel_reply": [
+      "annulla risposta",
+      "annulla"
+    ],
+    "summary": [
+      "riassunto",
+      "riassunto giornata",
+      "che giornata ho"
+    ],
+    "events": [
+      "quali impegni",
+      "che impegni",
+      "leggi impegni",
+      "mostra impegni",
+      "impegni",
+      "calendario"
+    ],
+    "notes": [
+      "leggi note",
+      "che note",
+      "mostra note",
+      "leggi le note",
+      "note"
+    ],
+    "balance": [
+      "saldo",
+      "riepilogo conti",
+      "quanto ho speso",
+      "situazione conti"
+    ],
+    "backup": [
+      "backup",
+      "esporta backup",
+      "fai backup"
+    ],
+    "version": [
+      "versione",
+      "che versione sei",
+      "che versione hai"
+    ]
+  }
+}

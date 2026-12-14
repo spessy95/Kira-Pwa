@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kira-pwa-v1.7';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'kira-pwa-v1.8';
+const ASSETS = ['./', './index.html', './commands.json', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

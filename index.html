@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.7</span>
+        <span id="appVerBadge" class="ver">v1.8</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,8 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.7</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.8</span>)</button>
+        <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>
@@ -225,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.7 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.8 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -256,12 +257,75 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.7';
+    const APP_VERSION = 'v1.8';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
     const MAIL_URL_KEY = 'kira_mail_script_url';
     const MAIL_TOK_KEY = 'kira_mail_script_token';
+    const DICT_KEY = 'kira_commands_dict_v1';
+
+    const DEFAULT_DICT = {
+      aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira" },
+      intents: {
+        latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi ultima mail"],
+        list_mail: ["ultime mail", "nuove mail", "controlla posta", "controlla la posta", "leggi le mail", "leggi mail", "che mail ho"],
+        read_mail_prefix: ["leggi mail", "leggi la mail", "leggi la mia mail", "apri mail", "apri la mail", "leggi email", "leggi messaggio"],
+        reply_mail_prefixes: ["rispondi alla mail", "rispondi a mail", "rispondi a", "rispondi"],
+        confirm_send: ["conferma invio", "conferma", "invia mail", "manda risposta", "si invia", "sì invia"],
+        save_draft: ["salva bozza", "bozza"],
+        cancel_reply: ["annulla risposta", "annulla"],
+        summary: ["riassunto", "riassunto giornata"],
+        events: ["quali impegni", "che impegni", "leggi impegni", "mostra impegni", "impegni", "calendario"],
+        notes: ["leggi note", "che note", "mostra note", "leggi le note", "note"],
+        balance: ["saldo", "riepilogo conti", "quanto ho speso"],
+        backup: ["backup", "esporta backup"],
+        version: ["versione", "che versione sei"]
+      }
+    };
+
+    let dict = (() => {
+      try { return Object.assign({}, DEFAULT_DICT, JSON.parse(localStorage.getItem(DICT_KEY) || '{}')); }
+      catch (e) { return DEFAULT_DICT; }
+    })();
+
+    async function reloadDictionary(notify) {
+      try {
+        const res = await fetch('./commands.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.intents) {
+            dict = {
+              aliases: Object.assign({}, DEFAULT_DICT.aliases, data.aliases || {}),
+              intents: Object.assign({}, DEFAULT_DICT.intents, data.intents || {})
+            };
+            localStorage.setItem(DICT_KEY, JSON.stringify(dict));
+            if (notify) setReply('Dizionario commands.json ricaricato.');
+          }
+        }
+      } catch (e) {
+        if (notify) setReply('Uso dizionario locale/cache (impossibile scaricare commands.json).');
+      }
+    }
+
+    function applyAliases(text) {
+      let out = String(text || '');
+      const aliases = dict.aliases || {};
+      Object.keys(aliases).forEach((k) => {
+        const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        out = out.replace(re, aliases[k]);
+      });
+      return out;
+    }
+
+    function matchesIntent(low, intentName) {
+      const list = (dict.intents && dict.intents[intentName]) || [];
+      return list.some((phrase) => {
+        const p = String(phrase || '').toLowerCase().trim();
+        if (!p) return false;
+        return low === p || low.includes(p);
+      });
+    }
 
     let lastMailList = [];
     let pendingMailReply = null;
@@ -609,7 +673,7 @@
     async function handleMailCommand(raw) {
       const low = raw.trim().toLowerCase();
 
-      if (pendingMailReply && /^(conferma invio|conferma|invia mail|manda risposta|sì invia|si invia)/i.test(low)) {
+      if (pendingMailReply && matchesIntent(low, 'confirm_send')) {
         const draft = pendingMailReply;
         pendingMailReply = null;
         const out = await callMailBridge({
@@ -623,7 +687,7 @@
         return `Mail inviata a ${out.to} (Oggetto: ${out.subject}).`;
       }
 
-      if (pendingMailReply && /^(salva bozza|bozza)/i.test(low)) {
+      if (pendingMailReply && matchesIntent(low, 'save_draft')) {
         const draft = pendingMailReply;
         pendingMailReply = null;
         const out = await callMailBridge({
@@ -637,12 +701,13 @@
         return `Bozza salvata per ${out.to} (Oggetto: ${out.subject}).`;
       }
 
-      if (pendingMailReply && /^(annulla risposta|annulla)/i.test(low)) {
+      if (pendingMailReply && matchesIntent(low, 'cancel_reply')) {
         pendingMailReply = null;
         return 'Risposta mail annullata.';
       }
 
-      const mReply = raw.trim().match(/^(?:rispondi|rispondi a)\s+(?:la\s+)?(?:mail|email|messaggio)?\s*(?:numero\s*|n\.?\s*)?(\d+)?\s*(?:scrivendo|dicendo|con\s+il\s+testo|:)?\s+(.+)$/i);
+      const replyPrefs = ((dict.intents && dict.intents.reply_mail_prefixes) || ['rispondi']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      const mReply = raw.trim().match(new RegExp('^(?:' + replyPrefs + ')\\s+(?:la\\s+)?(?:mail|email|messaggio)?\\s*(?:numero\\s*|n\\.?\\s*)?(\\d+)?\\s*(?:scrivendo|dicendo|con\\s+il\\s+testo|:)?\\s+(.+)$', 'i'));
       if (mReply) {
         const idx = mReply[1] ? parseInt(mReply[1], 10) : 1;
         const bodyTxt = mReply[2].trim();
@@ -660,7 +725,7 @@
         return `Bozza pronta per: ${readRes.message.from}\nOggetto: ${readRes.message.subject}\nTesto: "${bodyTxt}"\n\nDimmi "conferma invio" per inviarla oppure "salva bozza".`;
       }
 
-      if (/(?:ultima\s+mail|ultima\s+email|ultimo\s+messaggio|leggi\s+(?:la\s+)?mia\s+ultima\s+(?:mail|email|messaggio))/i.test(low)) {
+      if (matchesIntent(low, 'latest_mail')) {
         const res = await callMailBridge({ action: 'read', index: 1 });
         if (!res.ok || !res.message) {
           return `Impossibile leggere l'ultima mail: ${res.error || 'non trovata'}.`;
@@ -669,7 +734,8 @@
         return `Ultima mail\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
       }
 
-      const mRead = low.match(/^(?:leggi|apri)\s+(?:la\s+)?(?:mia\s+)?(?:mail|email|messaggio)(?:\s+(?:numero\s*|n\.?\s*)?(\d+))?$/i);
+      const readPrefs = ((dict.intents && dict.intents.read_mail_prefix) || ['leggi mail', 'apri mail']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      const mRead = low.match(new RegExp('^(?:' + readPrefs + ')(?:\\s+(?:numero\\s*|n\\.?\\s*)?(\\d+))?$', 'i'));
       if (mRead) {
         const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;
         const res = await callMailBridge({ action: 'read', index: idx });
@@ -680,7 +746,7 @@
         return `Mail ${idx}\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
       }
 
-      if (/(?:ultime\s+mail|nuove\s+mail|controlla\s+(?:la\s+)?posta|leggi\s+(?:le\s+)?mail|che\s+mail\s+ho)/i.test(low)) {
+      if (matchesIntent(low, 'list_mail')) {
         const res = await callMailBridge({ action: 'list', limit: 6 });
         if (!res.ok) {
           return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;
@@ -700,12 +766,12 @@
       const txt = raw.trim();
       const low = txt.toLowerCase();
 
-      if (low === 'backup' || low === 'esporta backup') {
+      if (matchesIntent(low, 'backup')) {
         exportBackup();
         return { ok: true, msg: 'Backup JSON esportato.' };
       }
 
-      if (low === 'versione' || low === 'che versione sei') {
+      if (matchesIntent(low, 'version')) {
         return { ok: true, msg: `Kira versione ${APP_VERSION}.` };
       }
 
@@ -723,7 +789,7 @@
         return { ok: true, msg: `${isIn ? 'Entrata' : 'Spesa'} registrata: ${fmtEuro(amount)} (${desc}).` };
       }
 
-      if (low === 'saldo' || low.includes('riepilogo conti') || low.includes('quanto ho speso')) {
+      if (matchesIntent(low, 'balance')) {
         let entrate = 0, uscite = 0;
         db.ledger.forEach((m) => m.type === 'in' ? entrate += m.amount : uscite += m.amount);
         db.tab = 'conti';
@@ -731,7 +797,7 @@
         return { ok: true, msg: `Entrate: ${fmtEuro(entrate)} | Uscite: ${fmtEuro(uscite)} | Saldo: ${fmtEuro(entrate - uscite)}.` };
       }
 
-      if (low.includes('riassunto')) {
+      if (matchesIntent(low, 'summary')) {
         const ev = db.events.slice(-5).map((e) => `• [${e.when}] ${e.title}`);
         const no = db.notes.slice(-5).map((n) => `• ${n.text}`);
         if (!ev.length && !no.length) return { ok: true, msg: 'Nessun impegno o nota in memoria.' };
@@ -741,14 +807,14 @@
         return { ok: true, msg: out };
       }
 
-      if (/(quali impegni|che impegni|leggi impegni|mostra impegni|calendario)/.test(low)) {
+      if (matchesIntent(low, 'events')) {
         db.tab = 'agenda';
         saveDb();
         if (!db.events.length) return { ok: true, msg: 'Non hai impegni salvati.' };
         return { ok: true, msg: 'Impegni:\n' + db.events.slice(-8).map((e) => `• [${e.when}] ${e.title}`).join('\n') };
       }
 
-      if (/(leggi note|che note|mostra note|leggi le note)/.test(low)) {
+      if (matchesIntent(low, 'notes')) {
         db.tab = 'agenda';
         saveDb();
         if (!db.notes.length) return { ok: true, msg: 'Non hai note salvate.' };
@@ -896,7 +962,7 @@
           if (busy) return;
           let full = '';
           for (let i = 0; i < ev.results.length; i++) full += ev.results[i][0].transcript + ' ';
-          full = full.trim();
+          full = applyAliases(full.trim());
           const info = extractAfterWake(full);
           if (info.matched) {
             wakeActive = true;
@@ -962,6 +1028,7 @@
     });
 
     render();
+    reloadDictionary(false);
     startMic();
   </script>
 </body>
