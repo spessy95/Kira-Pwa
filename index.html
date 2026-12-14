@@ -149,7 +149,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <h1>Kira</h1>\n        <span id="appVerBadge" class="ver">v1.25</span>
+        <h1>Kira</h1>\n        <span id="appVerBadge" class="ver">v1.26</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>\n        <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>\n      <div class="actions">\n        <button type="button" id="btnAi" onclick="toggleAi()">AI: OFF</button>
         <button type="button" id="btnMic" onclick="toggleMic()">Mic: ON</button>\n        <button type="button" id="btnTts" onclick="toggleTts()">Voce: ON</button>
@@ -175,14 +175,14 @@
           <input id="mailTokenInput" type="password" placeholder="Token segreto script">
         </div>\n        <div class="chips" style="margin-top:6px;">\n          <button type="button" class="ok" onclick="saveMailConfig()">Salva Config Mail</button>
           <button type="button" onclick="runCommand('leggi ultime mail')">Testa Lettura Mail</button>\n        </div>
-      </div>\n      <div class="chips" style="margin-top:10px;">\n        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.25</span>)</button>\n        <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
+      </div>\n      <div class="chips" style="margin-top:10px;">\n        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.26</span>)</button>\n        <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>\n      <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>\n\n    <div class="panel">\n      <form id="cmdForm" class="cmdRow">\n        <input id="cmdInput" type="text" placeholder="Di 'Kira...' o scrivi un comando..." required>\n        <button type="submit" class="primary">Invia</button>
       </form>\n      <div id="liveLine" class="live"></div>
       <div class="chips">
         <button type="button" class="chip" onclick="runCommand('riassunto giornata')">Riassunto</button>\n        <button type="button" class="chip" onclick="runCommand('quali impegni ho')">Impegni</button>
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>\n        <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
-      </div>\n      <div id="replyBox" class="reply">Kira v1.25 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      </div>\n      <div id="replyBox" class="reply">Kira v1.26 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>\n\n    <div class="tabs">\n      <button type="button" id="tabBtn1" class="tab active" onclick="setTab('agenda')">Agenda & Note</button>
       <button type="button" id="tabBtn2" class="tab" onclick="setTab('conti')">Gestionale & Calcoli</button>\n    </div>
 
@@ -196,7 +196,7 @@
       </div>\n      <strong>Ultimi movimenti salvati</strong>
       <ul id="ledgerList" class="list"></ul>\n    </div>
   </div>\n\n  <script>
-    const APP_VERSION = 'v1.25';
+    const APP_VERSION = 'v1.26';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -333,828 +333,28 @@
     }
 
     function esc(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
-    function fmtEuro(n) {
-      return Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-    }
-
-    function updateBackupMeta() {
-      document.getElementById('backupStats').textContent = `${db.events.length} impegni • ${db.notes.length} note • ${db.ledger.length} movimenti`;
-      try {
-        const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
-        document.getElementById('snapInfo').textContent = snap && snap.ts
-          ? `Ultimo snapshot automatico locale: ${snap.ts}`
-          : 'Nessuno snapshot locale ancora salvato.';
-      } catch (e) {}
-    }
-
-    function render() {
-      document.getElementById('tabBtn1').classList.toggle('active', db.tab === 'agenda');
-      document.getElementById('tabBtn2').classList.toggle('active', db.tab === 'conti');
-      document.getElementById('tabAgenda').classList.toggle('hidden', db.tab !== 'agenda');
-      document.getElementById('tabConti').classList.toggle('hidden', db.tab !== 'conti');
-
-      const evUl = document.getElementById('eventsList');
-      evUl.innerHTML = db.events.length
-        ? db.events.map((ev, i) => `<li class="item"><div><small>${esc(ev.when)}</small>${esc(ev.title)}</div><button type="button" class="danger" onclick="delItem('events',${i})">X</button></li>`).join('')
-        : '<li class="muted">Nessun impegno salvato.</li>';
-
-      const noUl = document.getElementById('notesList');
-      noUl.innerHTML = db.notes.length
-        ? db.notes.map((no, i) => `<li class="item"><div><small>${esc(no.ts)}</small>${esc(no.text)}</div><button type="button" class="danger" onclick="delItem('notes',${i})">X</button></li>`).join('')
-        : '<li class="muted">Nessuna nota salvata.</li>';
-
-      let entrate = 0, uscite = 0;
-      db.ledger.forEach((m) => { if (m.type === 'in') entrate += m.amount; else uscite += m.amount; });
-      document.getElementById('kpiIn').textContent = fmtEuro(entrate);
-      document.getElementById('kpiOut').textContent = fmtEuro(uscite);
-      document.getElementById('kpiBal').textContent = fmtEuro(entrate - uscite);
-
-      const ledUl = document.getElementById('ledgerList');
-      ledUl.innerHTML = db.ledger.length
-        ? db.ledger.slice().reverse().map((m, revIdx) => {
-            const origIdx = db.ledger.length - 1 - revIdx;
-            const sign = m.type === 'in' ? '+' : '-';
-            return `<li class="item"><div><small>${esc(m.ts)} • ${m.type === 'in' ? 'Entrata' : 'Spesa'}</small>${sign}${fmtEuro(m.amount)} — ${esc(m.desc)}</div><button type="button" class="danger" onclick="delItem('ledger',${origIdx})">X</button></li>`;
-          }).join('')
-        : '<li class="muted">Nessun movimento (es. "spesa 35 gasolio" o "entrata 150").</li>';
-
-      updateBackupMeta();
-    }
-
-    function setTab(t) { db.tab = t; localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); }
-    function delItem(col, idx) { db[col].splice(idx, 1); saveDb(); }
-
-    function toggleBackup() {
-      const box = document.getElementById('backupBox');
-      document.getElementById('settingsBox').classList.add('hidden');
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        updateBackupMeta();
-        document.getElementById('backupText').value = buildBackupPayload();
-      }
-    }
-
-    function toggleSettings() {
-      const box = document.getElementById('settingsBox');
-      document.getElementById('backupBox').classList.add('hidden');
-      box.classList.toggle('hidden');
-      document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';
-      const mCfg = getMailConfig();
-      document.getElementById('mailUrlInput').value = mCfg.url;
-      document.getElementById('mailTokenInput').value = mCfg.token;
-    }
-
-    function saveApiKey() {
-      const val = document.getElementById('apiKeyInput').value.trim();
-      if (val) { localStorage.setItem(KEY_STORAGE, val); setReply('Chiave API Gemini salvata localmente.'); }
-      else { localStorage.removeItem(KEY_STORAGE); setReply('Chiave API Gemini rimossa.'); }
-      document.getElementById('settingsBox').classList.add('hidden');
-    }
-
-    function saveMailConfig() {
-      const u = document.getElementById('mailUrlInput').value.trim();
-      const t = document.getElementById('mailTokenInput').value.trim();
-      if (u) localStorage.setItem(MAIL_URL_KEY, u); else localStorage.removeItem(MAIL_URL_KEY);
-      if (t) localStorage.setItem(MAIL_TOK_KEY, t); else localStorage.removeItem(MAIL_TOK_KEY);
-      setReply(u && t ? 'Configurazione mail salvata.' : 'Configurazione mail aggiornata.');
-      document.getElementById('settingsBox').classList.add('hidden');
-    }
-
-    function getMailConfig() {
-      return {
-        url: (localStorage.getItem(MAIL_URL_KEY) || '').trim(),
-        token: (localStorage.getItem(MAIL_TOK_KEY) || '').trim()
-      };
-    }
-
-    async function callMailBridge(payload) {
-      const cfg = getMailConfig();
-      const cleanUrl = cfg.url.replace(/\s+/g, '');
-      const cleanTok = cfg.token.replace(/\s+/g, '');
-      if (!cleanUrl || !cleanTok) {
-        return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };
-      }
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(cleanUrl)) {
-        return { ok: false, error: 'URL Web App non valido: deve iniziare con https://script.google.com/macros/s/ e finire con /exec.' };
-      }
-      document.getElementById('replyBox').textContent = 'Controllo Gmail...';
-      try {
-        const isReadAction = payload && (payload.action === 'list' || payload.action === 'read');
-        let res;
-        if (isReadAction) {
-          const qs = new URLSearchParams({
-            token: cleanTok,
-            action: payload.action,
-            limit: String(payload.limit || 10),
-            index: String(payload.index || 1)
-          });
-          res = await fetch(cleanUrl + '?' + qs.toString(), {
-            method: 'GET',
-            redirect: 'follow'
-          });
-        } else {
-          res = await fetch(cleanUrl + '?token=' + encodeURIComponent(cleanTok), {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(Object.assign({ token: cleanTok }, payload))
-          });
-        }
-        const txt = await res.text();
-        try {
-          return JSON.parse(txt);
-        } catch (e) {
-          return { ok: false, error: 'Lo script Google ha risposto con HTML invece di JSON (verifica che la Web App sia distribuita con accesso "Chiunque").' };
-        }
-      } catch (err) {
-        return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };
-      }
-    }
-
-    function buildBackupPayload() {
-      return JSON.stringify({
-        app: 'Kira',
-        version: APP_VERSION,
-        exportedAt: nowStr(),
-        events: db.events,
-        notes: db.notes,
-        ledger: db.ledger,
-        tab: db.tab
-      }, null, 2);
-    }
-
-    function exportBackup() {
-      const payload = buildBackupPayload();
-      document.getElementById('backupText').value = payload;
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'kira_backup_' + new Date().toISOString().slice(0, 10) + '.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      setReply('Backup JSON esportato e pronto nella casella backup.');
-    }
-
-    async function copyBackupText() {
-      const payload = buildBackupPayload();
-      const ta = document.getElementById('backupText');
-      ta.value = payload;
-      try {
-        await navigator.clipboard.writeText(payload);
-        setReply('JSON del backup copiato negli appunti.');
-      } catch (e) {
-        ta.select();
-        document.execCommand('copy');
-        setReply('JSON selezionato e copiato.');
-      }
-    }
-
-    function applyParsedBackup(parsed) {
-      if (!parsed || typeof parsed !== 'object') throw new Error('Formato non valido');
-      saveSnapshot();
-      db = {
-        events: Array.isArray(parsed.events) ? parsed.events : [],
-        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-        ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
-        tab: parsed.tab || 'agenda'
-      };
-      localStorage.setItem(DB_KEY, JSON.stringify(db));
-      render();
-      setReply(`Backup ripristinato: ${db.events.length} impegni, ${db.notes.length} note, ${db.ledger.length} movimenti.`);
-    }
-
-    function importBackup(ev) {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          applyParsedBackup(JSON.parse(reader.result));
-        } catch (e) {
-          setReply('File JSON non valido: impossibile ripristinare.');
-        }
-      };
-      reader.readAsText(file);
-      ev.target.value = '';
-    }
-
-    function restoreFromText() {
-      const raw = document.getElementById('backupText').value.trim();
-      if (!raw) { setReply('Incolla prima il testo JSON nella casella.'); return; }
-      try {
-        applyParsedBackup(JSON.parse(raw));
-      } catch (e) {
-        setReply('Testo JSON non valido.');
-      }
-    }
-
-    function restoreSnapshot() {
-      try {
-        const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
-        if (!snap || !snap.data) { setReply('Nessuno snapshot precedente disponibile.'); return; }
-        db = {
-          events: Array.isArray(snap.data.events) ? snap.data.events : [],
-          notes: Array.isArray(snap.data.notes) ? snap.data.notes : [],
-          ledger: Array.isArray(snap.data.ledger) ? snap.data.ledger : [],
-          tab: snap.data.tab || 'agenda'
-        };
-        localStorage.setItem(DB_KEY, JSON.stringify(db));
-        render();
-        setReply(`Ripristinato lo snapshot locale del ${snap.ts}.`);
-      } catch (e) {
-        setReply('Errore nel ripristino dello snapshot.');
-      }
-    }
-
-    function toggleAi() {
-      aiOn = !aiOn;
-      document.getElementById('btnAi').textContent = aiOn ? 'AI: ON' : 'AI: OFF';
-      document.getElementById('btnAi').classList.toggle('on', aiOn);
-      const badge = document.getElementById('aiBadge');
-      badge.textContent = aiOn ? 'Gemini: ON' : 'Gemini: OFF';
-      badge.className = 'badge ' + (aiOn ? 'cloud' : 'off');
-    }
-
-    function toggleTts() {
-      ttsOn = !ttsOn;
-      document.getElementById('btnTts').textContent = ttsOn ? 'Voce: ON' : 'Voce: OFF';
-      if (!ttsOn && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
-    }
-
-    function speak(text) {
-      if (!ttsOn || !('speechSynthesis' in window) || !text) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.replace(/[*_`#]+/g, ' ').trim());
-        u.lang = 'it-IT';
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
-    }
-
-    function setReply(text) {
-      document.getElementById('replyBox').textContent = text;
-      speak(text);
-    }
-
-    function evalLocalMath(raw) {
-      const low = raw.toLowerCase().trim();
-      const mIva = low.match(/(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(?:più|piu|\+)\s*iva(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);
-      if (mIva) {
-        const base = parseFloat(mIva[1].replace(',', '.'));
-        const aliq = mIva[2] ? parseFloat(mIva[2].replace(',', '.')) : 22;
-        const tot = base * (1 + aliq / 100);
-        return `${base.toFixed(2)} € + IVA ${aliq}% = ${tot.toFixed(2)} € (IVA: ${(tot - base).toFixed(2)} €)`;
-      }
-      const mScorp = low.match(/scorporo\s+iva\s+(\d+(?:[.,]\d+)?)(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);
-      if (mScorp) {
-        const lordo = parseFloat(mScorp[1].replace(',', '.'));
-        const aliq = mScorp[2] ? parseFloat(mScorp[2].replace(',', '.')) : 22;
-        const imp = lordo / (1 + aliq / 100);
-        return `Scorporo IVA ${aliq}% su ${lordo.toFixed(2)} €: Imponibile ${imp.toFixed(2)} € + IVA ${(lordo - imp).toFixed(2)} €`;
-      }
-      if (/(quanto fa|calcola|più|piu|meno|per|diviso|[+\-*/%])/.test(low)) {
-        let expr = low
-          .replace(/quanto fa|calcola/g, '')
-          .replace(/(\d+(?:[.,]\d+)?)\s*%\s*di\s*(\d+(?:[.,]\d+)?)/g, '($1/100)*$2')
-          .replace(/più|piu/g, '+')
-          .replace(/meno/g, '-')
-          .replace(/per|x/g, '*')
-          .replace(/diviso/g, '/')
-          .replace(/,/g, '.')
-          .replace(/[^0-9+\-*/(). ]/g, '')
-          .trim();
-        if (/\d\s*[+\-*/]\s*\d/.test(expr)) {
-          try {
-            const val = Function('"use strict";return (' + expr + ')')();
-            if (typeof val === 'number' && isFinite(val)) return `Risultato: ${Math.round(val * 10000) / 10000}`;
-          } catch (e) {}
-        }
-      }
-      return null;
-    }
-
-    async function handleMailCommand(raw) {
-      const low = raw.trim().toLowerCase();
-
-      if (pendingMailReply && matchesIntent(low, 'confirm_send')) {
-        const draft = pendingMailReply;
-        pendingMailReply = null;
-        const out = await callMailBridge({
-          action: 'reply',
-          index: draft.index,
-          messageId: draft.messageId,
-          body: draft.body,
-          draft: false
-        });
-        if (!out.ok) return `Errore invio mail: ${out.error || 'sconosciuto'}`;
-        return `Mail inviata a ${out.to} (Oggetto: ${out.subject}).`;
-      }
-
-      if (pendingMailReply && matchesIntent(low, 'save_draft')) {
-        const draft = pendingMailReply;
-        pendingMailReply = null;
-        const out = await callMailBridge({
-          action: 'reply',
-          index: draft.index,
-          messageId: draft.messageId,
-          body: draft.body,
-          draft: true
-        });
-        if (!out.ok) return `Errore salvataggio bozza: ${out.error || 'sconosciuto'}`;
-        return `Bozza salvata per ${out.to} (Oggetto: ${out.subject}).`;
-      }
-
-      if (pendingMailReply && matchesIntent(low, 'cancel_reply')) {
-        pendingMailReply = null;
-        return 'Risposta mail annullata.';
-      }
-
-      const replyPrefs = ((dict.intents && dict.intents.reply_mail_prefixes) || ['rispondi']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-      const mReply = raw.trim().match(new RegExp('^(?:' + replyPrefs + ')\\s+(?:la\\s+)?(?:mail|email|messaggio)?\\s*(?:numero\\s*|n\\.?\\s*)?(\\d+)?\\s*(?:scrivendo|dicendo|con\\s+il\\s+testo|:)?\\s+(.+)$', 'i'));
-      if (mReply) {
-        const idx = mReply[1] ? parseInt(mReply[1], 10) : 1;
-        const bodyTxt = mReply[2].trim();
-        const readRes = await callMailBridge({ action: 'read', index: idx });
-        if (!readRes.ok || !readRes.message) {
-          return `Impossibile leggere la mail ${idx}: ${readRes.error || 'non trovata'}.`;
-        }
-        pendingMailReply = {
-          index: idx,
-          messageId: readRes.message.messageId,
-          to: readRes.message.from,
-          subject: readRes.message.subject,
-          body: bodyTxt
-        };
-        return `Bozza pronta per: ${readRes.message.from}
-Oggetto: ${readRes.message.subject}
-Testo: "${bodyTxt}"
-
-Dimmi "conferma invio" per inviarla oppure "salva bozza".`;
-      }
-
-      if (matchesIntent(low, 'latest_mail')) {
-        const res = await callMailBridge({ action: 'read', index: 1 });
-        if (!res.ok || !res.message) {
-          return `Impossibile leggere l'ultima mail: ${res.error || 'non trovata'}.`;
-        }
-        const m = res.message;
-        return `Ultima mail
-Da: ${m.from}
-Oggetto: ${m.subject}
-
-${m.body.slice(0, 1200)}`;
-      }
-
-      const readPrefs = ((dict.intents && dict.intents.read_mail_prefix) || ['leggi mail', 'apri mail']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-      const mRead = low.match(new RegExp('^(?:' + readPrefs + ')(?:\\s+(?:numero\\s*|n\\.?\\s*)?(\\d+))?$', 'i'));
-      if (mRead) {
-        const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;
-        const res = await callMailBridge({ action: 'read', index: idx });
-        if (!res.ok || !res.message) {
-          return `Impossibile leggere la mail ${idx}: ${res.error || 'non trovata'}.`;
-        }
-        const m = res.message;
-        return `Mail ${idx}
-Da: ${m.from}
-Oggetto: ${m.subject}
-
-${m.body.slice(0, 1200)}`;
-      }
-
-      if (matchesIntent(low, 'triage_mail')) {
-        const res = await callMailBridge({ action: 'list', limit: 10 });
-        if (!res.ok) {
-          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;
-        }
-        lastMailList = Array.isArray(res.messages) ? res.messages : [];
-        if (!lastMailList.length) return 'Non ci sono mail recenti nella posta in arrivo.';
-
-        const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();
-        if (!apiKey) {
-          const lines = lastMailList.map((item) =>
-            `${item.index}. Da: ${item.from} — Oggetto: ${item.subject}`
-          );
-          return 'Non hai una chiave Gemini salvata per il triage AI. Ecco le ultime mail:
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));\n    }\n\n    function fmtEuro(n) {\n      return Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';\n    }\n\n    function updateBackupMeta() {\n      document.getElementById('backupStats').textContent = `${db.events.length} impegni • ${db.notes.length} note • ${db.ledger.length} movimenti`;\n      try {\n        const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');\n        document.getElementById('snapInfo').textContent = snap && snap.ts\n          ? `Ultimo snapshot automatico locale: ${snap.ts}`\n          : 'Nessuno snapshot locale ancora salvato.';\n      } catch (e) {}\n    }\n\n    function render() {\n      document.getElementById('tabBtn1').classList.toggle('active', db.tab === 'agenda');\n      document.getElementById('tabBtn2').classList.toggle('active', db.tab === 'conti');\n      document.getElementById('tabAgenda').classList.toggle('hidden', db.tab !== 'agenda');\n      document.getElementById('tabConti').classList.toggle('hidden', db.tab !== 'conti');\n\n      const evUl = document.getElementById('eventsList');\n      evUl.innerHTML = db.events.length\n        ? db.events.map((ev, i) => `<li class="item"><div><small>${esc(ev.when)}</small>${esc(ev.title)}</div><button type="button" class="danger" onclick="delItem('events',${i})">X</button></li>`).join('')\n        : '<li class="muted">Nessun impegno salvato.</li>';\n\n      const noUl = document.getElementById('notesList');\n      noUl.innerHTML = db.notes.length\n        ? db.notes.map((no, i) => `<li class="item"><div><small>${esc(no.ts)}</small>${esc(no.text)}</div><button type="button" class="danger" onclick="delItem('notes',${i})">X</button></li>`).join('')\n        : '<li class="muted">Nessuna nota salvata.</li>';\n\n      let entrate = 0, uscite = 0;\n      db.ledger.forEach((m) => { if (m.type === 'in') entrate += m.amount; else uscite += m.amount; });\n      document.getElementById('kpiIn').textContent = fmtEuro(entrate);\n      document.getElementById('kpiOut').textContent = fmtEuro(uscite);\n      document.getElementById('kpiBal').textContent = fmtEuro(entrate - uscite);\n\n      const ledUl = document.getElementById('ledgerList');\n      ledUl.innerHTML = db.ledger.length\n        ? db.ledger.slice().reverse().map((m, revIdx) => {\n            const origIdx = db.ledger.length - 1 - revIdx;\n            const sign = m.type === 'in' ? '+' : '-';\n            return `<li class="item"><div><small>${esc(m.ts)} • ${m.type === 'in' ? 'Entrata' : 'Spesa'}</small>${sign}${fmtEuro(m.amount)} — ${esc(m.desc)}</div><button type="button" class="danger" onclick="delItem('ledger',${origIdx})">X</button></li>`;\n          }).join('')\n        : '<li class="muted">Nessun movimento (es. "spesa 35 gasolio" o "entrata 150").</li>';\n\n      updateBackupMeta();\n    }\n\n    function setTab(t) { db.tab = t; localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); }\n    function delItem(col, idx) { db[col].splice(idx, 1); saveDb(); }\n\n    function toggleBackup() {\n      const box = document.getElementById('backupBox');\n      document.getElementById('settingsBox').classList.add('hidden');\n      box.classList.toggle('hidden');\n      if (!box.classList.contains('hidden')) {\n        updateBackupMeta();\n        document.getElementById('backupText').value = buildBackupPayload();\n      }\n    }\n\n    function toggleSettings() {\n      const box = document.getElementById('settingsBox');\n      document.getElementById('backupBox').classList.add('hidden');\n      box.classList.toggle('hidden');\n      document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';\n      const mCfg = getMailConfig();\n      document.getElementById('mailUrlInput').value = mCfg.url;\n      document.getElementById('mailTokenInput').value = mCfg.token;\n    }\n\n    function saveApiKey() {\n      const val = document.getElementById('apiKeyInput').value.trim();\n      if (val) { localStorage.setItem(KEY_STORAGE, val); setReply('Chiave API Gemini salvata localmente.'); }\n      else { localStorage.removeItem(KEY_STORAGE); setReply('Chiave API Gemini rimossa.'); }\n      document.getElementById('settingsBox').classList.add('hidden');\n    }\n\n    function saveMailConfig() {\n      const u = document.getElementById('mailUrlInput').value.trim();\n      const t = document.getElementById('mailTokenInput').value.trim();\n      if (u) localStorage.setItem(MAIL_URL_KEY, u); else localStorage.removeItem(MAIL_URL_KEY);\n      if (t) localStorage.setItem(MAIL_TOK_KEY, t); else localStorage.removeItem(MAIL_TOK_KEY);\n      setReply(u && t ? 'Configurazione mail salvata.' : 'Configurazione mail aggiornata.');\n      document.getElementById('settingsBox').classList.add('hidden');\n    }\n\n    function getMailConfig() {\n      return {\n        url: (localStorage.getItem(MAIL_URL_KEY) || '').trim(),\n        token: (localStorage.getItem(MAIL_TOK_KEY) || '').trim()\n      };\n    }\n\n    async function callMailBridge(payload) {\n      const cfg = getMailConfig();\n      const cleanUrl = cfg.url.replace(/\s+/g, '');\n      const cleanTok = cfg.token.replace(/\s+/g, '');\n      if (!cleanUrl || !cleanTok) {\n        return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };\n      }\n      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(cleanUrl)) {\n        return { ok: false, error: 'URL Web App non valido: deve iniziare con https://script.google.com/macros/s/ e finire con /exec.' };\n      }\n      document.getElementById('replyBox').textContent = 'Controllo Gmail...';\n      try {\n        const isReadAction = payload && (payload.action === 'list' || payload.action === 'read');\n        let res;\n        if (isReadAction) {\n          const qs = new URLSearchParams({\n            token: cleanTok,\n            action: payload.action,\n            limit: String(payload.limit || 10),\n            index: String(payload.index || 1)\n          });\n          res = await fetch(cleanUrl + '?' + qs.toString(), {\n            method: 'GET',\n            redirect: 'follow'\n          });\n        } else {\n          res = await fetch(cleanUrl + '?token=' + encodeURIComponent(cleanTok), {\n            method: 'POST',\n            redirect: 'follow',\n            headers: { 'Content-Type': 'text/plain;charset=utf-8' },\n            body: JSON.stringify(Object.assign({ token: cleanTok }, payload))\n          });\n        }\n        const txt = await res.text();\n        try {\n          return JSON.parse(txt);\n        } catch (e) {\n          return { ok: false, error: 'Lo script Google ha risposto con HTML invece di JSON (verifica che la Web App sia distribuita con accesso "Chiunque").' };\n        }\n      } catch (err) {\n        return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };\n      }\n    }\n\n    function buildBackupPayload() {\n      return JSON.stringify({\n        app: 'Kira',\n        version: APP_VERSION,\n        exportedAt: nowStr(),\n        events: db.events,\n        notes: db.notes,\n        ledger: db.ledger,\n        tab: db.tab\n      }, null, 2);\n    }\n\n    function exportBackup() {\n      const payload = buildBackupPayload();\n      document.getElementById('backupText').value = payload;\n      const blob = new Blob([payload], { type: 'application/json' });\n      const url = URL.createObjectURL(blob);\n      const a = document.createElement('a');\n      a.href = url;\n      a.download = 'kira_backup_' + new Date().toISOString().slice(0, 10) + '.json';\n      document.body.appendChild(a);\n      a.click();\n      a.remove();\n      setTimeout(() => URL.revokeObjectURL(url), 1500);\n      setReply('Backup JSON esportato e pronto nella casella backup.');\n    }\n\n    async function copyBackupText() {\n      const payload = buildBackupPayload();\n      const ta = document.getElementById('backupText');\n      ta.value = payload;\n      try {\n        await navigator.clipboard.writeText(payload);\n        setReply('JSON del backup copiato negli appunti.');\n      } catch (e) {\n        ta.select();\n        document.execCommand('copy');\n        setReply('JSON selezionato e copiato.');\n      }\n    }\n\n    function applyParsedBackup(parsed) {\n      if (!parsed || typeof parsed !== 'object') throw new Error('Formato non valido');\n      saveSnapshot();\n      db = {\n        events: Array.isArray(parsed.events) ? parsed.events : [],\n        notes: Array.isArray(parsed.notes) ? parsed.notes : [],\n        ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],\n        tab: parsed.tab || 'agenda'\n      };\n      localStorage.setItem(DB_KEY, JSON.stringify(db));\n      render();\n      setReply(`Backup ripristinato: ${db.events.length} impegni, ${db.notes.length} note, ${db.ledger.length} movimenti.`);\n    }\n\n    function importBackup(ev) {\n      const file = ev.target.files && ev.target.files[0];\n      if (!file) return;\n      const reader = new FileReader();\n      reader.onload = () => {\n        try {\n          applyParsedBackup(JSON.parse(reader.result));\n        } catch (e) {\n          setReply('File JSON non valido: impossibile ripristinare.');\n        }\n      };\n      reader.readAsText(file);\n      ev.target.value = '';\n    }\n\n    function restoreFromText() {\n      const raw = document.getElementById('backupText').value.trim();\n      if (!raw) { setReply('Incolla prima il testo JSON nella casella.'); return; }\n      try {\n        applyParsedBackup(JSON.parse(raw));\n      } catch (e) {\n        setReply('Testo JSON non valido.');\n      }\n    }\n\n    function restoreSnapshot() {\n      try {\n        const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');\n        if (!snap || !snap.data) { setReply('Nessuno snapshot precedente disponibile.'); return; }\n        db = {\n          events: Array.isArray(snap.data.events) ? snap.data.events : [],\n          notes: Array.isArray(snap.data.notes) ? snap.data.notes : [],\n          ledger: Array.isArray(snap.data.ledger) ? snap.data.ledger : [],\n          tab: snap.data.tab || 'agenda'\n        };\n        localStorage.setItem(DB_KEY, JSON.stringify(db));\n        render();\n        setReply(`Ripristinato lo snapshot locale del ${snap.ts}.`);\n      } catch (e) {\n        setReply('Errore nel ripristino dello snapshot.');\n      }\n    }\n\n    function toggleAi() {\n      aiOn = !aiOn;\n      document.getElementById('btnAi').textContent = aiOn ? 'AI: ON' : 'AI: OFF';\n      document.getElementById('btnAi').classList.toggle('on', aiOn);\n      const badge = document.getElementById('aiBadge');\n      badge.textContent = aiOn ? 'Gemini: ON' : 'Gemini: OFF';\n      badge.className = 'badge ' + (aiOn ? 'cloud' : 'off');\n    }\n\n    function toggleTts() {\n      ttsOn = !ttsOn;\n      document.getElementById('btnTts').textContent = ttsOn ? 'Voce: ON' : 'Voce: OFF';\n      if (!ttsOn && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }\n    }\n\n    function speak(text) {\n      if (!ttsOn || !('speechSynthesis' in window) || !text) return;\n      try {\n        window.speechSynthesis.cancel();\n        const u = new SpeechSynthesisUtterance(text.replace(/[*_`#]+/g, ' ').trim());\n        u.lang = 'it-IT';\n        window.speechSynthesis.speak(u);\n      } catch (e) {}\n    }\n\n    function setReply(text) {\n      document.getElementById('replyBox').textContent = text;\n      speak(text);\n    }\n\n    function evalLocalMath(raw) {\n      const low = raw.toLowerCase().trim();\n      const mIva = low.match(/(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(?:più|piu|\+)\s*iva(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);\n      if (mIva) {\n        const base = parseFloat(mIva[1].replace(',', '.'));\n        const aliq = mIva[2] ? parseFloat(mIva[2].replace(',', '.')) : 22;\n        const tot = base * (1 + aliq / 100);\n        return `${base.toFixed(2)} € + IVA ${aliq}% = ${tot.toFixed(2)} € (IVA: ${(tot - base).toFixed(2)} €)`;\n      }\n      const mScorp = low.match(/scorporo\s+iva\s+(\d+(?:[.,]\d+)?)(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);\n      if (mScorp) {\n        const lordo = parseFloat(mScorp[1].replace(',', '.'));\n        const aliq = mScorp[2] ? parseFloat(mScorp[2].replace(',', '.')) : 22;\n        const imp = lordo / (1 + aliq / 100);\n        return `Scorporo IVA ${aliq}% su ${lordo.toFixed(2)} €: Imponibile ${imp.toFixed(2)} € + IVA ${(lordo - imp).toFixed(2)} €`;\n      }\n      if (/(quanto fa|calcola|più|piu|meno|per|diviso|[+\-*/%])/.test(low)) {\n        let expr = low\n          .replace(/quanto fa|calcola/g, '')\n          .replace(/(\d+(?:[.,]\d+)?)\s*%\s*di\s*(\d+(?:[.,]\d+)?)/g, '($1/100)*$2')\n          .replace(/più|piu/g, '+')\n          .replace(/meno/g, '-')\n          .replace(/per|x/g, '*')\n          .replace(/diviso/g, '/')\n          .replace(/,/g, '.')\n          .replace(/[^0-9+\-*/(). ]/g, '')\n          .trim();\n        if (/\d\s*[+\-*/]\s*\d/.test(expr)) {\n          try {\n            const val = Function('"use strict";return (' + expr + ')')();\n            if (typeof val === 'number' && isFinite(val)) return `Risultato: ${Math.round(val * 10000) / 10000}`;\n          } catch (e) {}\n        }\n      }\n      return null;\n    }\n\n    async function handleMailCommand(raw) {\n      const low = raw.trim().toLowerCase();\n\n      if (pendingMailReply && matchesIntent(low, 'confirm_send')) {\n        const draft = pendingMailReply;\n        pendingMailReply = null;\n        const out = await callMailBridge({\n          action: 'reply',\n          index: draft.index,\n          messageId: draft.messageId,\n          body: draft.body,\n          draft: false\n        });\n        if (!out.ok) return `Errore invio mail: ${out.error || 'sconosciuto'}`;\n        return `Mail inviata a ${out.to} (Oggetto: ${out.subject}).`;\n      }\n\n      if (pendingMailReply && matchesIntent(low, 'save_draft')) {\n        const draft = pendingMailReply;\n        pendingMailReply = null;\n        const out = await callMailBridge({\n          action: 'reply',\n          index: draft.index,\n          messageId: draft.messageId,\n          body: draft.body,\n          draft: true\n        });\n        if (!out.ok) return `Errore salvataggio bozza: ${out.error || 'sconosciuto'}`;\n        return `Bozza salvata per ${out.to} (Oggetto: ${out.subject}).`;\n      }\n\n      if (pendingMailReply && matchesIntent(low, 'cancel_reply')) {\n        pendingMailReply = null;\n        return 'Risposta mail annullata.';\n      }\n\n      const replyPrefs = ((dict.intents && dict.intents.reply_mail_prefixes) || ['rispondi']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');\n      const mReply = raw.trim().match(new RegExp('^(?:' + replyPrefs + ')\\s+(?:la\\s+)?(?:mail|email|messaggio)?\\s*(?:numero\\s*|n\\.?\\s*)?(\\d+)?\\s*(?:scrivendo|dicendo|con\\s+il\\s+testo|:)?\\s+(.+)$', 'i'));\n      if (mReply) {\n        const idx = mReply[1] ? parseInt(mReply[1], 10) : 1;\n        const bodyTxt = mReply[2].trim();\n        const readRes = await callMailBridge({ action: 'read', index: idx });\n        if (!readRes.ok || !readRes.message) {\n          return `Impossibile leggere la mail ${idx}: ${readRes.error || 'non trovata'}.`;\n        }\n        pendingMailReply = {\n          index: idx,\n          messageId: readRes.message.messageId,\n          to: readRes.message.from,\n          subject: readRes.message.subject,\n          body: bodyTxt\n        };\n        return `Bozza pronta per: ${readRes.message.from}\nOggetto: ${readRes.message.subject}\nTesto: "${bodyTxt}"\n\nDimmi "conferma invio" per inviarla oppure "salva bozza".`;\n      }\n\n      if (matchesIntent(low, 'latest_mail')) {\n        const res = await callMailBridge({ action: 'read', index: 1 });\n        if (!res.ok || !res.message) {\n          return `Impossibile leggere l'ultima mail: ${res.error || 'non trovata'}.`;\n        }\n        const m = res.message;\n        return `Ultima mail\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;\n      }\n\n      const readPrefs = ((dict.intents && dict.intents.read_mail_prefix) || ['leggi mail', 'apri mail']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');\n      const mRead = low.match(new RegExp('^(?:' + readPrefs + ')(?:\\s+(?:numero\\s*|n\\.?\\s*)?(\\d+))?$', 'i'));\n      if (mRead) {\n        const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;\n        const res = await callMailBridge({ action: 'read', index: idx });\n        if (!res.ok || !res.message) {\n          return `Impossibile leggere la mail ${idx}: ${res.error || 'non trovata'}.`;\n        }\n        const m = res.message;\n        return `Mail ${idx}\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;\n      }\n\n      if (matchesIntent(low, 'triage_mail')) {\n        const res = await callMailBridge({ action: 'list', limit: 10 });\n        if (!res.ok) {\n          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;\n        }\n        lastMailList = Array.isArray(res.messages) ? res.messages : [];\n        if (!lastMailList.length) return 'Non ci sono mail recenti nella posta in arrivo.';\n\n        const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();\n        if (!apiKey) {\n          const lines = lastMailList.map((item) =>\n            `${item.index}. Da: ${item.from} — Oggetto: ${item.subject}`\n          );\n          return 'Non hai una chiave Gemini salvata per il triage AI. Ecco le ultime mail:\n' + lines.join('\n');\n        }\n\n        document.getElementById('replyBox').textContent = 'Analizzo le mail con Gemini...';\n        const compactList = lastMailList.map((m) =>\n          `#${m.index} | Da: ${m.from} | Oggetto: ${m.subject} | Anteprima: ${m.snippet}`\n        ).join('\n');\n\n        const prompt =\n          "Sei un assistente personale pratico. L'utente è appena tornato a casa dal lavoro e chiede se ci sono mail che vale la pena leggere stasera o che possono aspettare domani.\n" +\n          "Analizza questa lista di mail e rispondi in italiano in modo chiaro, diretto e adatto anche all'ascolto vocale (senza simboli complessi):
+" +\n          "1) Indica chiaramente cosa vale la pena leggere/gestire stasera (con il numero # e il motivo in una riga).
+" +\n          "2) Indica cosa può tranquillamente aspettare domani (es. newsletter, promozioni, aggiornamenti non urgenti).
+" +\n          "3) Se non c'è nulla di urgente, dillo subito.\n\n" +\n          "MAIL:\n" + compactList;\n\n        try {\n          return await callGemini(prompt);\n        } catch (err) {\n          return 'Errore durante il triage AI delle mail: ' + (err.message || err);\n        }\n      }\n\n      if (matchesIntent(low, 'list_mail')) {\n        const res = await callMailBridge({ action: 'list', limit: 6 });\n        if (!res.ok) {\n          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;\n        }\n        lastMailList = Array.isArray(res.messages) ? res.messages : [];\n        if (!lastMailList.length) return 'Nessuna mail recente in arrivo.';\n        const lines = lastMailList.map((item) =>\n          `${item.index}. Da: ${item.from} — Oggetto: ${item.subject} (${item.snippet.slice(0, 90)})`\n        );\n        return 'Ultime mail:
 ' + lines.join('
-');
-        }
-
-        document.getElementById('replyBox').textContent = 'Analizzo le mail con Gemini...';
-        const compactList = lastMailList.map((m) =>
-          `#${m.index} | Da: ${m.from} | Oggetto: ${m.subject} | Anteprima: ${m.snippet}`
-        ).join('
-');
-
-        const prompt =
-          "Sei un assistente personale pratico. L'utente è appena tornato a casa dal lavoro e chiede se ci sono mail che vale la pena leggere stasera o che possono aspettare domani.
-" +
-          "Analizza questa lista di mail e rispondi in italiano in modo chiaro, diretto e adatto anche all'ascolto vocale (senza simboli complessi):
-" +
-          "1) Indica chiaramente cosa vale la pena leggere/gestire stasera (con il numero # e il motivo in una riga).
-" +
-          "2) Indica cosa può tranquillamente aspettare domani (es. newsletter, promozioni, aggiornamenti non urgenti).
-" +
-          "3) Se non c'è nulla di urgente, dillo subito.
-
-" +
-          "MAIL:
-" + compactList;
-
-        try {
-          return await callGemini(prompt);
-        } catch (err) {
-          return 'Errore durante il triage AI delle mail: ' + (err.message || err);
-        }
-      }
-
-      if (matchesIntent(low, 'list_mail')) {
-        const res = await callMailBridge({ action: 'list', limit: 6 });
-        if (!res.ok) {
-          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;
-        }
-        lastMailList = Array.isArray(res.messages) ? res.messages : [];
-        if (!lastMailList.length) return 'Nessuna mail recente in arrivo.';
-        const lines = lastMailList.map((item) =>
-          `${item.index}. Da: ${item.from} — Oggetto: ${item.subject} (${item.snippet.slice(0, 90)})`
-        );
-        return 'Ultime mail:
-' + lines.join('
-');
-      }
-
-      return null;
-    }
-
-    function handleLocal(raw) {
-      const txt = raw.trim();
-      const low = txt.toLowerCase();
-
-      if (matchesIntent(low, 'backup')) {
-        exportBackup();
-        return { ok: true, msg: 'Backup JSON esportato.' };
-      }
-
-      if (matchesIntent(low, 'version')) {
-        return { ok: true, msg: `Kira versione ${APP_VERSION}.` };
-      }
-
-      const calc = evalLocalMath(txt);
-      if (calc) return { ok: true, msg: calc };
-
-      const mMov = low.match(/^(spesa|uscita|entrata|incasso)\s+(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(.*)$/i);
-      if (mMov) {
-        const isIn = /^(entrata|incasso)/i.test(mMov[1]);
-        const amount = parseFloat(mMov[2].replace(',', '.'));
-        const desc = (mMov[3] || (isIn ? 'Entrata' : 'Spesa')).trim();
-        db.ledger.push({ type: isIn ? 'in' : 'out', amount, desc, ts: nowStr() });
-        db.tab = 'conti';
-        saveDb();
-        return { ok: true, msg: `${isIn ? 'Entrata' : 'Spesa'} registrata: ${fmtEuro(amount)} (${desc}).` };
-      }
-
-      if (matchesIntent(low, 'balance')) {
-        let entrate = 0, uscite = 0;
-        db.ledger.forEach((m) => m.type === 'in' ? entrate += m.amount : uscite += m.amount);
-        db.tab = 'conti';
-        saveDb();
-        return { ok: true, msg: `Entrate: ${fmtEuro(entrate)} | Uscite: ${fmtEuro(uscite)} | Saldo: ${fmtEuro(entrate - uscite)}.` };
-      }
-
-      if (matchesIntent(low, 'summary')) {
-        const ev = db.events.slice(-5).map((e) => `• [${e.when}] ${e.title}`);
-        const no = db.notes.slice(-5).map((n) => `• ${n.text}`);
-        if (!ev.length && !no.length) return { ok: true, msg: 'Nessun impegno o nota in memoria.' };
-        let out = 'Riassunto locale:';
-        if (ev.length) out += '
+');\n      }\n\n      return null;\n    }\n\n    function handleLocal(raw) {\n      const txt = raw.trim();\n      const low = txt.toLowerCase();\n\n      if (matchesIntent(low, 'backup')) {\n        exportBackup();\n        return { ok: true, msg: 'Backup JSON esportato.' };\n      }\n\n      if (matchesIntent(low, 'version')) {\n        return { ok: true, msg: `Kira versione ${APP_VERSION}.` };\n      }\n\n      const calc = evalLocalMath(txt);\n      if (calc) return { ok: true, msg: calc };\n\n      const mMov = low.match(/^(spesa|uscita|entrata|incasso)\s+(\d+(?:[.,]\d+)?)\s*(?:euro|€)?\s*(.*)$/i);\n      if (mMov) {\n        const isIn = /^(entrata|incasso)/i.test(mMov[1]);\n        const amount = parseFloat(mMov[2].replace(',', '.'));\n        const desc = (mMov[3] || (isIn ? 'Entrata' : 'Spesa')).trim();\n        db.ledger.push({ type: isIn ? 'in' : 'out', amount, desc, ts: nowStr() });\n        db.tab = 'conti';\n        saveDb();\n        return { ok: true, msg: `${isIn ? 'Entrata' : 'Spesa'} registrata: ${fmtEuro(amount)} (${desc}).` };\n      }\n\n      if (matchesIntent(low, 'balance')) {\n        let entrate = 0, uscite = 0;\n        db.ledger.forEach((m) => m.type === 'in' ? entrate += m.amount : uscite += m.amount);\n        db.tab = 'conti';\n        saveDb();\n        return { ok: true, msg: `Entrate: ${fmtEuro(entrate)} | Uscite: ${fmtEuro(uscite)} | Saldo: ${fmtEuro(entrate - uscite)}.` };\n      }\n\n      if (matchesIntent(low, 'summary')) {\n        const ev = db.events.slice(-5).map((e) => `• [${e.when}] ${e.title}`);\n        const no = db.notes.slice(-5).map((n) => `• ${n.text}`);\n        if (!ev.length && !no.length) return { ok: true, msg: 'Nessun impegno o nota in memoria.' };\n        let out = 'Riassunto locale:';\n        if (ev.length) out += '
 
 Impegni:
 ' + ev.join('
-');
-        if (no.length) out += '
+');\n        if (no.length) out += '
 
 Note:
 ' + no.join('
-');
-        return { ok: true, msg: out };
-      }
-
-      if (matchesIntent(low, 'events')) {
-        db.tab = 'agenda';
-        saveDb();
-        if (!db.events.length) return { ok: true, msg: 'Non hai impegni salvati.' };
-        return { ok: true, msg: 'Impegni:
+');\n        return { ok: true, msg: out };\n      }\n\n      if (matchesIntent(low, 'events')) {\n        db.tab = 'agenda';\n        saveDb();\n        if (!db.events.length) return { ok: true, msg: 'Non hai impegni salvati.' };\n        return { ok: true, msg: 'Impegni:
 ' + db.events.slice(-8).map((e) => `• [${e.when}] ${e.title}`).join('
-') };
-      }
-
-      if (matchesIntent(low, 'notes')) {
-        db.tab = 'agenda';
-        saveDb();
-        if (!db.notes.length) return { ok: true, msg: 'Non hai note salvate.' };
-        return { ok: true, msg: 'Note:
+') };\n      }\n\n      if (matchesIntent(low, 'notes')) {\n        db.tab = 'agenda';\n        saveDb();\n        if (!db.notes.length) return { ok: true, msg: 'Non hai note salvate.' };\n        return { ok: true, msg: 'Note:
 ' + db.notes.slice(-8).map((n) => `• ${n.text}`).join('
-') };
-      }
-
-      if (low.startsWith('cerca ')) {
-        const q = txt.slice(6).trim().toLowerCase();
-        const foundN = db.notes.filter((n) => n.text.toLowerCase().includes(q)).map((n) => `Nota: ${n.text}`);
-        const foundE = db.events.filter((e) => e.title.toLowerCase().includes(q)).map((e) => `Impegno [${e.when}]: ${e.title}`);
-        const all = foundE.concat(foundN);
-        return { ok: true, msg: all.length ? all.join('
-') : `Nessun risultato per "${q}".` };
-      }
-
-      const mOra = low.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
-      if (mOra || /(impegn|appuntament|dentista|riunione|visita|domani|alle )/.test(low)) {
-        const d = new Date();
-        if (low.includes('domani')) d.setDate(d.getDate() + 1);
-        const p = (n) => String(n).padStart(2, '0');
-        const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-        const when = mOra ? `${day} ${mOra[0]}` : day;
-        db.events.push({ when, title: txt });
-        db.tab = 'agenda';
-        saveDb();
-        return { ok: true, msg: `Impegno salvato per ${when}: ${txt}.` };
-      }
-
-      if (/^(nota|segna nota|ricordami|segnavelo|appunta)\b/i.test(low)) {
-        const clean = txt.replace(/^(segna nota:|segna nota|nota:|nota|ricordami di|ricordami|segnavelo:|segnavelo|appunta:)\s*/i, '').trim() || txt;
-        db.notes.push({ ts: nowStr(), text: clean });
-        db.tab = 'agenda';
-        saveDb();
-        return { ok: true, msg: `Nota salvata: ${clean}.` };
-      }
-
-      return { ok: false, msg: '' };
-    }
-
-    
-// === KIRA v1.25: Comandi diretti per nuova mail e Google Calendar ===
-async function handleNewMailAndCalendar(cmdText) {
-  const txt = String(cmdText || '').trim();
-  const low = txt.toLowerCase();
-
-  // 1. Lettura eventi Google Calendar
-  if (/^(eventi calendar|calendario|impegni calendar|cosa ho in calendario|prossimi eventi)/i.test(low)) {
-    const daysMatch = low.match(/(\d+)\s*giorn/);
-    const days = daysMatch ? Number(daysMatch[1]) : 7;
-    const out = await kiraListCalendar(days);
-    if (!out || !out.ok) return 'Errore lettura Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');
-    if (!out.events || !out.events.length) return `Nessun evento su Google Calendar nei prossimi ${days} giorni.`;
-    const lines = out.events.slice(0, 10).map((ev, i) => {
-      const dt = new Date(ev.start);
-      const when = isNaN(dt.getTime()) ? ev.start : dt.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
-      return `${i + 1}. ${ev.title} (${when})`;
-    });
-    return `Eventi su Google Calendar (prossimi ${days} gg):
-` + lines.join('
-');
-  }
-
-  // 2. Aggiunta evento su Google Calendar
-  if (/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)/i.test(low)) {
-    let body = txt.replace(/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)[:\s-]*/i, '').trim();
-    const now = new Date();
-    let targetDate = new Date(now.getTime());
-
-    if (/\bdomani\b/i.test(body)) {
-      targetDate.setDate(targetDate.getDate() + 1);
-      body = body.replace(/\bdomani\b/ig, '').trim();
-    } else if (/\bdopodomani\b/i.test(body)) {
-      targetDate.setDate(targetDate.getDate() + 2);
-      body = body.replace(/\bdopodomani\b/ig, '').trim();
-    }
-
-    let hour = 9, minute = 0, hasTime = false;
-    const timeMatch = body.match(/(?:alle|ore)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:$|\s)/i);
-    if (timeMatch) {
-      hour = Math.min(23, Math.max(0, Number(timeMatch[1])));
-      minute = timeMatch[2] ? Math.min(59, Math.max(0, Number(timeMatch[2]))) : 0;
-      hasTime = true;
-      body = body.replace(timeMatch[0], ' ').trim();
-    }
-
-    const title = body.replace(/\s{2,}/g, ' ').trim() || 'Evento da Kira';
-    targetDate.setHours(hour, minute, 0, 0);
-    if (!hasTime && targetDate < now) {
-      targetDate.setDate(targetDate.getDate() + 1);
-    }
-
-    const pad = (n) => String(n).padStart(2, '0');
-    const localIso = `${targetDate.getFullYear()}-${pad(targetDate.getMonth() + 1)}-${pad(targetDate.getDate())}T${pad(targetDate.getHours())}:${pad(targetDate.getMinutes())}:00`;
-
-    const out = await kiraAddCalendarEvent({ title, start: localIso, durationMin: 60 });
-    if (!out || !out.ok) return 'Errore aggiunta evento Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');
-    return `Aggiunto su Google Calendar: "${out.title}" il ${targetDate.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}.`;
-  }
-
-  // 3. Invio nuova email: es. "invia mail a mario@esempio.it oggetto Saluti | Ciao Mario"
-  if (/^(invia mail|manda mail|scrivi mail|invia email|manda email|scrivi email)\b/i.test(low)) {
-    const mailMatch = txt.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-    if (!mailMatch) {
-      return 'Indica un indirizzo email valido (es. "invia mail a nome@dominio.it oggetto ... | testo...").';
-    }
-    const to = mailMatch[1];
-    let rest = txt.slice(mailMatch.index + to.length).trim();
-    rest = rest.replace(/^[,:\s-]+/, '').trim();
-
-    let subject = 'Messaggio da Kira';
-    let bodyText = rest;
-
-    const subjMatch = rest.match(/^(?:oggetto|ogg\.?)\s+([^|
-]+?)(?:\||
-|$)([\s\S]*)$/i);
-    if (subjMatch) {
-      subject = subjMatch[1].trim() || subject;
-      bodyText = (subjMatch[2] || '').replace(/^[|:\s-]+/, '').trim();
-    } else if (rest.includes('|')) {
-      const parts = rest.split('|');
-      subject = parts[0].trim() || subject;
-      bodyText = parts.slice(1).join('|').trim();
-    }
-
-    if (!bodyText) {
-      return `Manca il testo della mail per ${to}. Scrivi ad esempio: invia mail a ${to} oggetto Info | Ciao, ti scrivo per...`;
-    }
-
-    const out = await kiraSendEmail({ to, subject, body: bodyText, draft: false });
-    if (!out || !out.ok) return 'Errore invio mail: ' + (out && out.error ? out.error : 'sconosciuto');
-    return `Mail inviata a ${out.to} con oggetto "${out.subject}".`;
-  }
-
-  return null;
-}
-window.handleNewMailAndCalendar = handleNewMailAndCalendar;
-
-
-    
-// === KIRA v1.25: Comando rapido Expense Manager ===
-function guessExpenseCategory(text) {
-  const t = String(text || '').toLowerCase();
-  if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
-  if (/spesa|supermercato|alimentari|pane|latte|uova|frutta|verdura/.test(t)) return 'Alimentari';
-  if (/ristorante|pizzeria|bar|caffe|caffè|pranzo|cena|pizza/.test(t)) return 'Ristorazione';
-  if (/farmacia|medico|dottore|dentista|visita|medicine/.test(t)) return 'Salute';
-  if (/ferramenta|legno|cemento|vite|attrezzi|brico|materiale/.test(t)) return 'Casa e Lavori';
-  if (/bolletta|luce|gas|acqua|telefono|internet|wifi/.test(t)) return 'Utenze';
-  return 'Varie';
-}
-
-
-    const EXPENSE_PKG_KEY = 'kira_expense_pkg';
-    function openExpenseManagerApp() {
-      const pkg = (localStorage.getItem(EXPENSE_PKG_KEY) || 'com.expensemanager').trim() || 'com.expensemanager';
-      const intentUrl = `intent://#Intent;package=${pkg};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`;
-      try {
-        const a = document.createElement('a');
-        a.href = intentUrl;
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      } catch (e) {
-        try { window.location.href = intentUrl; } catch (_) {}
-      }
-    }
-    window.openExpenseManagerApp = openExpenseManagerApp;
-
-    
-    // === KIRA v1.25: Triage 100% locale notifiche WhatsApp ===
-    const WA_STORE_KEY = 'kira_wa_notifs_v1';
-
-    function loadWaNotifs() {
-      try {
-        const raw = localStorage.getItem(WA_STORE_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveWaNotifs(list) {
-      try {
-        localStorage.setItem(WA_STORE_KEY, JSON.stringify((list || []).slice(0, 60)));
-      } catch (e) {}
-    }
-
-    function pushWaNotif(sender, text, ts) {
-      const from = String(sender || 'Sconosciuto').trim();
-      const body = String(text || '').trim();
-      if (!body) return;
-      const list = loadWaNotifs();
-      list.unshift({
-        from,
-        text: body,
-        ts: ts || new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-        isGroup: from.includes(':') || from.includes('@')
-      });
-      saveWaNotifs(list);
-    }
-
-    (function ingestWaFromUrl() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const waFrom = params.get('wa_from');
-        const waText = params.get('wa_text');
-        if (waText) {
-          pushWaNotif(waFrom || 'WhatsApp', waText);
-          params.delete('wa_from');
-          params.delete('wa_text');
-          const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
-          window.history.replaceState({}, '', cleanUrl);
-        }
-      } catch (e) {}
-    })();
-
-    function triageWhatsAppLocal() {
-      const list = loadWaNotifs();
-      if (!list.length) {
-        return 'Nessuna notifica WhatsApp salvata al momento. Collega MacroDroid o incolla un messaggio con "segna whatsapp Mittente: testo".';
-      }
-
-      const urgentRx = /urgente|subito|chiamami|chiama|dove sei|arrivo|arrivato|ritardo|lavoro|turno|pressa|stampo|cantiere|geometra|notaio|banca|mutuo|dottore|visita|problema|guasto|fermo|domani|stasera|oggi|ora|prezzo|preventivo|bonifico|pagare|scadenza|\?/i;
-      const lowRx = /buongiorno|buonanotte|auguri|sticker|gif|video|audio|foto|offerta|sconto|promo|inoltrato/i;
-
-      const important = [];
-      const later = [];
-
-      list.slice(0, 20).forEach((m) => {
-        const full = `${m.from} ${m.text}`;
-        if (urgentRx.test(full) && !lowRx.test(m.text)) {
-          important.push(`- ${m.from} (${m.ts}): ${m.text}`);
-        } else if (!m.isGroup && m.text.length > 25 && !lowRx.test(m.text)) {
-          important.push(`- ${m.from} (${m.ts}): ${m.text}`);
-        } else {
-          later.push(`- ${m.from} (${m.ts}): ${m.text.slice(0, 70)}${m.text.length > 70 ? '...' : ''}`);
-        }
-      });
-
-      let out = '';
-      if (important.length) {
-        out += `Da leggere subito (${important.length}):
-` + important.join('
-');
-      } else {
-        out += 'Nessun messaggio WhatsApp urgente rilevato.';
-      }
-      if (later.length) {
-        out += `
-
-Possono aspettare (${later.length}):
-` + later.slice(0, 8).join('
-');
-      }
-      return out;
-    }
-
-    function handleWhatsAppCommand(cmdText) {
-      const txt = String(cmdText || '').trim();
-      const low = txt.toLowerCase();
-
-      if (/^(pulisci whatsapp|svuota whatsapp|azzera whatsapp)/i.test(low)) {
-        saveWaNotifs([]);
-        return 'Archivio notifiche WhatsApp svuotato.';
-      }
-
-      if (/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)/i.test(low)) {
-        const rest = txt.replace(/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)[:\s-]*/i, '').trim();
-        const parts = rest.split(':');
-        if (parts.length >= 2) {
-          pushWaNotif(parts[0].trim(), parts.slice(1).join(':').trim());
-        } else {
-          pushWaNotif('WhatsApp', rest);
-        }
-        return 'Notifica WhatsApp registrata in locale per il triage.';
-      }
-
-      if (/^(controlla whatsapp|messaggi whatsapp|whatsapp|triage whatsapp|leggi whatsapp|ci sono messaggi whatsapp)/i.test(low)) {
-        return triageWhatsAppLocal();
-      }
-
-      return null;
-    }
-    window.handleWhatsAppCommand = handleWhatsAppCommand;
-
-
-    function handleExpenseCommand(cmdText) {
-  const txt = String(cmdText || '').trim();
-  const low = txt.toLowerCase();
-  if (!/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)/i.test(low)) {
-    return null;
-  }
-
-  const cleanBody = txt.replace(/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)[:\s-]*/i, '').trim();
-  const amtMatch = cleanBody.match(/(?:€|euro\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?/i);
-  if (!amtMatch) {
-    return 'Non ho trovato l\'importo. Prova con: "Segna su Expense Manager 50 euro gasolio".';
+') };\n      }\n\n      if (low.startsWith('cerca ')) {\n        const q = txt.slice(6).trim().toLowerCase();\n        const foundN = db.notes.filter((n) => n.text.toLowerCase().includes(q)).map((n) => `Nota: ${n.text}`);\n        const foundE = db.events.filter((e) => e.title.toLowerCase().includes(q)).map((e) => `Impegno [${e.when}]: ${e.title}`);\n        const all = foundE.concat(foundN);\n        return { ok: true, msg: all.length ? all.join('
+') : `Nessun risultato per "${q}".` };\n      }\n\n      const mOra = low.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);\n      if (mOra || /(impegn|appuntament|dentista|riunione|visita|domani|alle )/.test(low)) {\n        const d = new Date();\n        if (low.includes('domani')) d.setDate(d.getDate() + 1);\n        const p = (n) => String(n).padStart(2, '0');\n        const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;\n        const when = mOra ? `${day} ${mOra[0]}` : day;\n        db.events.push({ when, title: txt });\n        db.tab = 'agenda';\n        saveDb();\n        return { ok: true, msg: `Impegno salvato per ${when}: ${txt}.` };\n      }\n\n      if (/^(nota|segna nota|ricordami|segnavelo|appunta)\b/i.test(low)) {\n        const clean = txt.replace(/^(segna nota:|segna nota|nota:|nota|ricordami di|ricordami|segnavelo:|segnavelo|appunta:)\s*/i, '').trim() || txt;\n        db.notes.push({ ts: nowStr(), text: clean });\n        db.tab = 'agenda';\n        saveDb();\n        return { ok: true, msg: `Nota salvata: ${clean}.` };\n      }\n\n      return { ok: false, msg: '' };\n    }\n\n    \n// === KIRA v1.26: Comandi diretti per nuova mail e Google Calendar ===\nasync function handleNewMailAndCalendar(cmdText) {\n  const txt = String(cmdText || '').trim();\n  const low = txt.toLowerCase();\n\n  // 1. Lettura eventi Google Calendar\n  if (/^(eventi calendar|calendario|impegni calendar|cosa ho in calendario|prossimi eventi)/i.test(low)) {\n    const daysMatch = low.match(/(\d+)\s*giorn/);\n    const days = daysMatch ? Number(daysMatch[1]) : 7;\n    const out = await kiraListCalendar(days);\n    if (!out || !out.ok) return 'Errore lettura Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');\n    if (!out.events || !out.events.length) return `Nessun evento su Google Calendar nei prossimi ${days} giorni.`;\n    const lines = out.events.slice(0, 10).map((ev, i) => {\n      const dt = new Date(ev.start);\n      const when = isNaN(dt.getTime()) ? ev.start : dt.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });\n      return `${i + 1}. ${ev.title} (${when})`;\n    });\n    return `Eventi su Google Calendar (prossimi ${days} gg):\n` + lines.join('
+');\n  }\n\n  // 2. Aggiunta evento su Google Calendar\n  if (/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)/i.test(low)) {\n    let body = txt.replace(/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)[:\s-]*/i, '').trim();\n    const now = new Date();\n    let targetDate = new Date(now.getTime());\n\n    if (/\bdomani\b/i.test(body)) {\n      targetDate.setDate(targetDate.getDate() + 1);\n      body = body.replace(/\bdomani\b/ig, '').trim();\n    } else if (/\bdopodomani\b/i.test(body)) {\n      targetDate.setDate(targetDate.getDate() + 2);\n      body = body.replace(/\bdopodomani\b/ig, '').trim();\n    }\n\n    let hour = 9, minute = 0, hasTime = false;\n    const timeMatch = body.match(/(?:alle|ore)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:$|\s)/i);\n    if (timeMatch) {\n      hour = Math.min(23, Math.max(0, Number(timeMatch[1])));\n      minute = timeMatch[2] ? Math.min(59, Math.max(0, Number(timeMatch[2]))) : 0;\n      hasTime = true;\n      body = body.replace(timeMatch[0], ' ').trim();\n    }\n\n    const title = body.replace(/\s{2,}/g, ' ').trim() || 'Evento da Kira';\n    targetDate.setHours(hour, minute, 0, 0);\n    if (!hasTime && targetDate < now) {\n      targetDate.setDate(targetDate.getDate() + 1);\n    }\n\n    const pad = (n) => String(n).padStart(2, '0');\n    const localIso = `${targetDate.getFullYear()}-${pad(targetDate.getMonth() + 1)}-${pad(targetDate.getDate())}T${pad(targetDate.getHours())}:${pad(targetDate.getMinutes())}:00`;\n\n    const out = await kiraAddCalendarEvent({ title, start: localIso, durationMin: 60 });\n    if (!out || !out.ok) return 'Errore aggiunta evento Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');\n    return `Aggiunto su Google Calendar: "${out.title}" il ${targetDate.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}.`;\n  }\n\n  // 3. Invio nuova email: es. "invia mail a mario@esempio.it oggetto Saluti | Ciao Mario"\n  if (/^(invia mail|manda mail|scrivi mail|invia email|manda email|scrivi email)\b/i.test(low)) {\n    const mailMatch = txt.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);\n    if (!mailMatch) {\n      return 'Indica un indirizzo email valido (es. "invia mail a nome@dominio.it oggetto ... | testo...").';\n    }\n    const to = mailMatch[1];\n    let rest = txt.slice(mailMatch.index + to.length).trim();\n    rest = rest.replace(/^[,:\s-]+/, '').trim();\n\n    let subject = 'Messaggio da Kira';\n    let bodyText = rest;\n\n    const subjMatch = rest.match(/^(?:oggetto|ogg\.?)\s+([^|\n]+?)(?:\||\n|$)([\s\S]*)$/i);\n    if (subjMatch) {\n      subject = subjMatch[1].trim() || subject;\n      bodyText = (subjMatch[2] || '').replace(/^[|:\s-]+/, '').trim();\n    } else if (rest.includes('|')) {\n      const parts = rest.split('|');\n      subject = parts[0].trim() || subject;\n      bodyText = parts.slice(1).join('|').trim();\n    }\n\n    if (!bodyText) {\n      return `Manca il testo della mail per ${to}. Scrivi ad esempio: invia mail a ${to} oggetto Info | Ciao, ti scrivo per...`;\n    }\n\n    const out = await kiraSendEmail({ to, subject, body: bodyText, draft: false });\n    if (!out || !out.ok) return 'Errore invio mail: ' + (out && out.error ? out.error : 'sconosciuto');\n    return `Mail inviata a ${out.to} con oggetto "${out.subject}".`;\n  }\n\n  return null;\n}\nwindow.handleNewMailAndCalendar = handleNewMailAndCalendar;\n\n\n    \n// === KIRA v1.26: Comando rapido Expense Manager ===\nfunction guessExpenseCategory(text) {\n  const t = String(text || '').toLowerCase();\n  if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';\n  if (/spesa|supermercato|alimentari|pane|latte|uova|frutta|verdura/.test(t)) return 'Alimentari';\n  if (/ristorante|pizzeria|bar|caffe|caffè|pranzo|cena|pizza/.test(t)) return 'Ristorazione';\n  if (/farmacia|medico|dottore|dentista|visita|medicine/.test(t)) return 'Salute';\n  if (/ferramenta|legno|cemento|vite|attrezzi|brico|materiale/.test(t)) return 'Casa e Lavori';\n  if (/bolletta|luce|gas|acqua|telefono|internet|wifi/.test(t)) return 'Utenze';\n  return 'Varie';\n}\n\n\n    const EXPENSE_PKG_KEY = 'kira_expense_pkg';\n    function openExpenseManagerApp() {\n      const pkg = (localStorage.getItem(EXPENSE_PKG_KEY) || 'com.expensemanager').trim() || 'com.expensemanager';\n      const intentUrl = `intent://#Intent;package=${pkg};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`;\n      try {\n        const a = document.createElement('a');\n        a.href = intentUrl;\n        a.rel = 'noopener noreferrer';\n        document.body.appendChild(a);\n        a.click();\n        a.remove();\n      } catch (e) {\n        try { window.location.href = intentUrl; } catch (_) {}\n      }\n    }\n    window.openExpenseManagerApp = openExpenseManagerApp;\n\n    \n    // === KIRA v1.26: Triage 100% locale notifiche WhatsApp ===\n    const WA_STORE_KEY = 'kira_wa_notifs_v1';\n\n    function loadWaNotifs() {\n      try {\n        const raw = localStorage.getItem(WA_STORE_KEY);\n        const arr = raw ? JSON.parse(raw) : [];\n        return Array.isArray(arr) ? arr : [];\n      } catch (e) {\n        return [];\n      }\n    }\n\n    function saveWaNotifs(list) {\n      try {\n        localStorage.setItem(WA_STORE_KEY, JSON.stringify((list || []).slice(0, 60)));\n      } catch (e) {}\n    }\n\n    function pushWaNotif(sender, text, ts) {\n      const from = String(sender || 'Sconosciuto').trim();\n      const body = String(text || '').trim();\n      if (!body) return;\n      const list = loadWaNotifs();\n      list.unshift({\n        from,\n        text: body,\n        ts: ts || new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),\n        isGroup: from.includes(':') || from.includes('@')\n      });\n      saveWaNotifs(list);\n    }\n\n    (function ingestWaFromUrl() {\n      try {\n        const params = new URLSearchParams(window.location.search);\n        const waFrom = params.get('wa_from');\n        const waText = params.get('wa_text');\n        if (waText) {\n          pushWaNotif(waFrom || 'WhatsApp', waText);\n          params.delete('wa_from');\n          params.delete('wa_text');\n          const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');\n          window.history.replaceState({}, '', cleanUrl);\n        }\n      } catch (e) {}\n    })();\n\n    function triageWhatsAppLocal() {\n      const list = loadWaNotifs();\n      if (!list.length) {\n        return 'Nessuna notifica WhatsApp salvata al momento. Collega MacroDroid o incolla un messaggio con "segna whatsapp Mittente: testo".';\n      }\n\n      const urgentRx = /urgente|subito|chiamami|chiama|dove sei|arrivo|arrivato|ritardo|lavoro|turno|pressa|stampo|cantiere|geometra|notaio|banca|mutuo|dottore|visita|problema|guasto|fermo|domani|stasera|oggi|ora|prezzo|preventivo|bonifico|pagare|scadenza|\?/i;\n      const lowRx = /buongiorno|buonanotte|auguri|sticker|gif|video|audio|foto|offerta|sconto|promo|inoltrato/i;\n\n      const important = [];\n      const later = [];\n\n      list.slice(0, 20).forEach((m) => {\n        const full = `${m.from} ${m.text}`;\n        if (urgentRx.test(full) && !lowRx.test(m.text)) {\n          important.push(`- ${m.from} (${m.ts}): ${m.text}`);\n        } else if (!m.isGroup && m.text.length > 25 && !lowRx.test(m.text)) {\n          important.push(`- ${m.from} (${m.ts}): ${m.text}`);\n        } else {\n          later.push(`- ${m.from} (${m.ts}): ${m.text.slice(0, 70)}${m.text.length > 70 ? '...' : ''}`);\n        }\n      });\n\n      let out = '';\n      if (important.length) {\n        out += `Da leggere subito (${important.length}):\n` + important.join('
+');\n      } else {\n        out += 'Nessun messaggio WhatsApp urgente rilevato.';\n      }\n      if (later.length) {\n        out += `\n\nPossono aspettare (${later.length}):\n` + later.slice(0, 8).join('
+');\n      }\n      return out;\n    }\n\n    function handleWhatsAppCommand(cmdText) {\n      const txt = String(cmdText || '').trim();\n      const low = txt.toLowerCase();\n\n      if (/^(pulisci whatsapp|svuota whatsapp|azzera whatsapp)/i.test(low)) {\n        saveWaNotifs([]);\n        return 'Archivio notifiche WhatsApp svuotato.';\n      }\n\n      if (/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)/i.test(low)) {\n        const rest = txt.replace(/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)[:\s-]*/i, '').trim();\n        const parts = rest.split(':');\n        if (parts.length >= 2) {\n          pushWaNotif(parts[0].trim(), parts.slice(1).join(':').trim());\n        } else {\n          pushWaNotif('WhatsApp', rest);\n        }\n        return 'Notifica WhatsApp registrata in locale per il triage.';\n      }\n\n      if (/^(controlla whatsapp|messaggi whatsapp|whatsapp|triage whatsapp|leggi whatsapp|ci sono messaggi whatsapp)/i.test(low)) {\n        return triageWhatsAppLocal();\n      }\n\n      return null;\n    }\n    window.handleWhatsAppCommand = handleWhatsAppCommand;\n\n\n    function handleExpenseCommand(cmdText) {\n  const txt = String(cmdText || '').trim();\n  const low = txt.toLowerCase();\n  if (!/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)/i.test(low)) {\n    return null;\n  }\n\n  const cleanBody = txt.replace(/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)[:\s-]*/i, '').trim();\n  const amtMatch = cleanBody.match(/(?:€|euro\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?/i);\n  if (!amtMatch) {\n    return 'Non ho trovato l\'importo. Prova con: "Segna su Expense Manager 50 euro gasolio".';
   }
 
   const amount = parseFloat(amtMatch[1].replace(',', '.'));
@@ -1197,7 +397,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.25: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.26: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -1219,7 +419,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-    // === KIRA v1.25: Voce piu naturale, calda e regolabile in locale ===
+    // === KIRA v1.26: Voce piu naturale, calda e regolabile in locale ===
     const VOICE_PREF_KEY = 'kira_voice_prefs_v1';
 
     function loadVoicePrefs() {
@@ -1371,8 +571,7 @@ window.handleExpenseCommand = handleExpenseCommand;
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Rispondi in italiano in modo pratico, diretto e sintetico:
-' + prompt }] }]
+          contents: [{ parts: [{ text: 'Rispondi in italiano in modo pratico, diretto e sintetico:\n' + prompt }] }]
         })
       });
       const data = await res.json();
@@ -1570,7 +769,7 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.25: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.26: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
