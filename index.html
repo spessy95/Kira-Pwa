@@ -42,6 +42,16 @@
     }
     .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .brand h1 { margin: 0; font-size: 1.35rem; }
+    .ver {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      letter-spacing: 0.02em;
+    }
     .badge {
       font-size: 0.74rem;
       font-weight: 600;
@@ -65,15 +75,16 @@
     button {
       border: 0;
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 9px 11px;
       background: #232f46;
       color: var(--text);
       font-weight: 600;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       cursor: pointer;
     }
     button.primary { background: var(--accent); color: #fff; padding: 12px 16px; font-size: 0.95rem; }
     button.on { background: #1d4ed8; color: #fff; }
+    button.ok { background: #15803d; color: #fff; }
     button.danger { background: #7f1d1d; color: #fecaca; padding: 5px 8px; font-size: 0.75rem; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab { flex: 1; padding: 11px; text-align: center; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
@@ -86,16 +97,18 @@
       margin-bottom: 12px;
     }
     .cmdRow { display: flex; gap: 8px; }
-    input[type=text], input[type=password] {
+    input[type=text], input[type=password], textarea {
       flex: 1;
       min-width: 0;
-      padding: 12px;
+      padding: 11px;
       border-radius: 10px;
       border: 1px solid #334155;
       background: var(--card2);
       color: var(--text);
-      font-size: 0.98rem;
+      font-size: 0.94rem;
+      font-family: inherit;
     }
+    textarea { width: 100%; min-height: 84px; margin-top: 8px; font-family: monospace; font-size: 0.8rem; }
     .live { min-height: 20px; margin-top: 8px; font-size: 0.86rem; color: #38bdf8; font-style: italic; }
     .reply {
       margin-top: 10px;
@@ -130,6 +143,7 @@
     .kpi strong { font-size: 1.05rem; }
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 0.82rem; }
+    .boxSep { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
   </style>
 </head>
 <body>
@@ -137,6 +151,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
+        <span id="appVerBadge" class="ver">v1.2</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -144,22 +159,43 @@
         <button type="button" id="btnAi" onclick="toggleAi()">AI: OFF</button>
         <button type="button" id="btnMic" onclick="toggleMic()">Mic: ON</button>
         <button type="button" id="btnTts" onclick="toggleTts()">Voce: ON</button>
-        <button type="button" onclick="toggleSettings()">Impostazioni</button>
+        <button type="button" class="ok" onclick="toggleBackup()">💾 Backup</button>
+        <button type="button" onclick="toggleSettings()">⚙️</button>
       </div>
     </div>
 
+    <div id="backupBox" class="panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong>💾 Backup & Ripristino Dati</strong>
+        <span id="backupStats" class="muted"></span>
+      </div>
+      <div class="chips" style="margin-top:10px;">
+        <button type="button" class="ok" onclick="exportBackup()">⬇️ Scarica Backup (.json)</button>
+        <button type="button" class="on" onclick="document.getElementById('importFile').click()">⬆️ Importa da File (.json)</button>
+        <button type="button" onclick="restoreSnapshot()">⏪ Ripristina Ultimo Snapshot</button>
+        <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+      </div>
+      <div class="boxSep">
+        <div class="muted">Alternativa rapida da appunti (se su Android il download/file non si apre):</div>
+        <div class="chips" style="margin-top:6px;">
+          <button type="button" onclick="copyBackupText()">📋 Copia JSON negli appunti</button>
+          <button type="button" onclick="restoreFromText()">📥 Ripristina dal testo qui sotto</button>
+        </div>
+        <textarea id="backupText" placeholder="Qui compare il JSON esportato oppure puoi incollare un backup JSON per ripristinarlo..."></textarea>
+      </div>
+      <div id="snapInfo" class="muted" style="margin-top:8px;"></div>
+    </div>
+
     <div id="settingsBox" class="panel hidden">
-      <strong>Configurazione & Backup Locale</strong>
+      <strong>Configurazione Gemini BYOK & Aggiornamento App</strong>
       <div class="cmdRow" style="margin-top:8px;">
         <input id="apiKeyInput" type="password" placeholder="Chiave API Gemini (AIza...)">
         <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="exportBackup()">Esporta Backup JSON</button>
-        <button type="button" onclick="document.getElementById('importFile').click()">Importa Backup JSON</button>
-        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importBackup(event)">
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.2</span>)</button>
       </div>
-      <div class="muted" style="margin-top:8px;">Dati in localStorage. Calendario, note, calcoli e gestionale non consumano API.</div>
+      <div class="muted" style="margin-top:8px;">I dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>
 
     <div class="panel">
@@ -174,7 +210,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
+      <div id="replyBox" class="reply">Kira v1.2 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
     </div>
 
     <div class="tabs">
@@ -205,12 +241,27 @@
   </div>
 
   <script>
+    const APP_VERSION = 'v1.2';
+    const DB_KEY = 'kira_db_v1';
+    const SNAP_KEY = 'kira_db_snapshot_v1';
+    const KEY_STORAGE = 'kira_gemini_byok';
+
+    document.getElementById('appVerBadge').textContent = APP_VERSION;
+    document.getElementById('verSettings').textContent = APP_VERSION;
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     }
 
-    const DB_KEY = 'kira_db_v1';
-    const KEY_STORAGE = 'kira_gemini_byok';
+    function forceReloadApp() {
+      if ('caches' in window) {
+        caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).finally(() => location.reload(true));
+      } else {
+        location.reload(true);
+      }
+    }
 
     function loadDb() {
       try {
@@ -235,7 +286,17 @@
     let silenceTimer = null;
     let lastSpeech = '';
 
+    function saveSnapshot() {
+      try {
+        const prev = localStorage.getItem(DB_KEY);
+        if (prev) {
+          localStorage.setItem(SNAP_KEY, JSON.stringify({ ts: nowStr(), data: JSON.parse(prev) }));
+        }
+      } catch (e) {}
+    }
+
     function saveDb() {
+      saveSnapshot();
       localStorage.setItem(DB_KEY, JSON.stringify(db));
       render();
     }
@@ -246,6 +307,16 @@
 
     function fmtEuro(n) {
       return Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function updateBackupMeta() {
+      document.getElementById('backupStats').textContent = `${db.events.length} impegni • ${db.notes.length} note • ${db.ledger.length} movimenti`;
+      try {
+        const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+        document.getElementById('snapInfo').textContent = snap && snap.ts
+          ? `Ultimo snapshot automatico locale: ${snap.ts}`
+          : 'Nessuno snapshot locale ancora salvato.';
+      } catch (e) {}
     }
 
     function render() {
@@ -278,13 +349,26 @@
             return `<li class="item"><div><small>${esc(m.ts)} • ${m.type === 'in' ? 'Entrata' : 'Spesa'}</small>${sign}${fmtEuro(m.amount)} — ${esc(m.desc)}</div><button type="button" class="danger" onclick="delItem('ledger',${origIdx})">X</button></li>`;
           }).join('')
         : '<li class="muted">Nessun movimento (es. "spesa 35 gasolio" o "entrata 150").</li>';
+
+      updateBackupMeta();
     }
 
-    function setTab(t) { db.tab = t; saveDb(); }
+    function setTab(t) { db.tab = t; localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); }
     function delItem(col, idx) { db[col].splice(idx, 1); saveDb(); }
+
+    function toggleBackup() {
+      const box = document.getElementById('backupBox');
+      document.getElementById('settingsBox').classList.add('hidden');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        updateBackupMeta();
+        document.getElementById('backupText').value = buildBackupPayload();
+      }
+    }
 
     function toggleSettings() {
       const box = document.getElementById('settingsBox');
+      document.getElementById('backupBox').classList.add('hidden');
       box.classList.toggle('hidden');
       document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';
     }
@@ -296,12 +380,59 @@
       document.getElementById('settingsBox').classList.add('hidden');
     }
 
+    function buildBackupPayload() {
+      return JSON.stringify({
+        app: 'Kira',
+        version: APP_VERSION,
+        exportedAt: nowStr(),
+        events: db.events,
+        notes: db.notes,
+        ledger: db.ledger,
+        tab: db.tab
+      }, null, 2);
+    }
+
     function exportBackup() {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const payload = buildBackupPayload();
+      document.getElementById('backupText').value = payload;
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = 'kira_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setReply('Backup JSON esportato e pronto nella casella backup.');
+    }
+
+    async function copyBackupText() {
+      const payload = buildBackupPayload();
+      const ta = document.getElementById('backupText');
+      ta.value = payload;
+      try {
+        await navigator.clipboard.writeText(payload);
+        setReply('JSON del backup copiato negli appunti.');
+      } catch (e) {
+        ta.select();
+        document.execCommand('copy');
+        setReply('JSON selezionato e copiato.');
+      }
+    }
+
+    function applyParsedBackup(parsed) {
+      if (!parsed || typeof parsed !== 'object') throw new Error('Formato non valido');
+      saveSnapshot();
+      db = {
+        events: Array.isArray(parsed.events) ? parsed.events : [],
+        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+        ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
+        tab: parsed.tab || 'agenda'
+      };
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      render();
+      setReply(`Backup ripristinato: ${db.events.length} impegni, ${db.notes.length} note, ${db.ledger.length} movimenti.`);
     }
 
     function importBackup(ev) {
@@ -310,18 +441,41 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          db = {
-            events: Array.isArray(parsed.events) ? parsed.events : [],
-            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-            ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
-            tab: parsed.tab || 'agenda'
-          };
-          saveDb();
-          setReply('Backup importato.');
-        } catch (e) { setReply('JSON non valido.'); }
+          applyParsedBackup(JSON.parse(reader.result));
+        } catch (e) {
+          setReply('File JSON non valido: impossibile ripristinare.');
+        }
       };
       reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function restoreFromText() {
+      const raw = document.getElementById('backupText').value.trim();
+      if (!raw) { setReply('Incolla prima il testo JSON nella casella.'); return; }
+      try {
+        applyParsedBackup(JSON.parse(raw));
+      } catch (e) {
+        setReply('Testo JSON non valido.');
+      }
+    }
+
+    function restoreSnapshot() {
+      try {
+        const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+        if (!snap || !snap.data) { setReply('Nessuno snapshot precedente disponibile.'); return; }
+        db = {
+          events: Array.isArray(snap.data.events) ? snap.data.events : [],
+          notes: Array.isArray(snap.data.notes) ? snap.data.notes : [],
+          ledger: Array.isArray(snap.data.ledger) ? snap.data.ledger : [],
+          tab: snap.data.tab || 'agenda'
+        };
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        render();
+        setReply(`Ripristinato lo snapshot locale del ${snap.ts}.`);
+      } catch (e) {
+        setReply('Errore nel ripristino dello snapshot.');
+      }
     }
 
     function toggleAi() {
@@ -400,6 +554,15 @@
     function handleLocal(raw) {
       const txt = raw.trim();
       const low = txt.toLowerCase();
+
+      if (low === 'backup' || low === 'esporta backup') {
+        exportBackup();
+        return { ok: true, msg: 'Backup JSON esportato.' };
+      }
+
+      if (low === 'versione' || low === 'che versione sei') {
+        return { ok: true, msg: `Kira versione ${APP_VERSION}.` };
+      }
 
       const calc = evalLocalMath(txt);
       if (calc) return { ok: true, msg: calc };
@@ -481,7 +644,7 @@
 
     async function callGemini(prompt) {
       const key = (localStorage.getItem(KEY_STORAGE) || '').trim();
-      if (!key) return 'Inserisci prima la tua Gemini API Key in "Impostazioni".';
+      if (!key) return 'Inserisci prima la tua Gemini API Key in ⚙️.';
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
       const res = await fetch(url, {
         method: 'POST',
@@ -577,7 +740,7 @@
           full = full.trim();
           lastSpeech = full;
           document.getElementById('cmdInput').value = full;
-          live.textContent = full ? `Sento: "${full}" (invio tra 2s di silenzio)` : '';
+          live.textContent = full ? `Sento: "${full}" (invio tra 1.8s)` : '';
           scheduleAutoSend(full);
         };
 
