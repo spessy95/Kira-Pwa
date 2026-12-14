@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.18</span>
+        <span id="appVerBadge" class="ver">v1.19</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.18</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.19</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.18 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.19 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.18';
+    const APP_VERSION = 'v1.19';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -920,7 +920,7 @@
     }
 
     
-// === KIRA v1.18: Comandi diretti per nuova mail e Google Calendar ===
+// === KIRA v1.19: Comandi diretti per nuova mail e Google Calendar ===
 async function handleNewMailAndCalendar(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
@@ -941,8 +941,8 @@ async function handleNewMailAndCalendar(cmdText) {
   }
 
   // 2. Aggiunta evento su Google Calendar
-  if (/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|crea evento)/i.test(low)) {
-    let body = txt.replace(/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|crea evento)[:\s-]*/i, '').trim();
+  if (/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)/i.test(low)) {
+    let body = txt.replace(/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)[:\s-]*/i, '').trim();
     const now = new Date();
     let targetDate = new Date(now.getTime());
 
@@ -1015,7 +1015,7 @@ window.handleNewMailAndCalendar = handleNewMailAndCalendar;
 
 
     
-// === KIRA v1.18: Comando rapido Expense Manager ===
+// === KIRA v1.19: Comando rapido Expense Manager ===
 function guessExpenseCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
@@ -1048,11 +1048,11 @@ function guessExpenseCategory(text) {
     function handleExpenseCommand(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
-  if (!/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager)/i.test(low)) {
+  if (!/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)/i.test(low)) {
     return null;
   }
 
-  const cleanBody = txt.replace(/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager)[:\s-]*/i, '').trim();
+  const cleanBody = txt.replace(/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)[:\s-]*/i, '').trim();
   const amtMatch = cleanBody.match(/(?:€|euro\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?/i);
   if (!amtMatch) {
     return 'Non ho trovato l\'importo. Prova con: "Segna su Expense Manager 50 euro gasolio".';
@@ -1089,7 +1089,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     async function callGemini(prompt) {
       const key = (localStorage.getItem(KEY_STORAGE) || '').trim();
-      if (!key) return 'Inserisci prima la tua Gemini API Key in ⚙️.';
+      if (!key) return 'Modalità locale attiva (AI OFF): comando non riconosciuto. Usa i comandi locali o attiva AI se vuoi usare Gemini.';
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
       const res = await fetch(url, {
         method: 'POST',
@@ -1279,7 +1279,7 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.18: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.19: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
