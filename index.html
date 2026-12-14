@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.14</span>
+        <span id="appVerBadge" class="ver">v1.15</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.14</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.15</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.14 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.15 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.14';
+    const APP_VERSION = 'v1.15';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -919,6 +919,101 @@
       return { ok: false, msg: '' };
     }
 
+    
+// === KIRA v1.15: Comandi diretti per nuova mail e Google Calendar ===
+async function handleNewMailAndCalendar(cmdText) {
+  const txt = String(cmdText || '').trim();
+  const low = txt.toLowerCase();
+
+  // 1. Lettura eventi Google Calendar
+  if (/^(eventi calendar|calendario|impegni calendar|cosa ho in calendario|prossimi eventi)/i.test(low)) {
+    const daysMatch = low.match(/(\d+)\s*giorn/);
+    const days = daysMatch ? Number(daysMatch[1]) : 7;
+    const out = await kiraListCalendar(days);
+    if (!out || !out.ok) return 'Errore lettura Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');
+    if (!out.events || !out.events.length) return `Nessun evento su Google Calendar nei prossimi ${days} giorni.`;
+    const lines = out.events.slice(0, 10).map((ev, i) => {
+      const dt = new Date(ev.start);
+      const when = isNaN(dt.getTime()) ? ev.start : dt.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+      return `${i + 1}. ${ev.title} (${when})`;
+    });
+    return `Eventi su Google Calendar (prossimi ${days} gg):\n` + lines.join('\n');
+  }
+
+  // 2. Aggiunta evento su Google Calendar
+  if (/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|crea evento)/i.test(low)) {
+    let body = txt.replace(/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|crea evento)[:\s-]*/i, '').trim();
+    const now = new Date();
+    let targetDate = new Date(now.getTime());
+
+    if (/\bdomani\b/i.test(body)) {
+      targetDate.setDate(targetDate.getDate() + 1);
+      body = body.replace(/\bdomani\b/ig, '').trim();
+    } else if (/\bdopodomani\b/i.test(body)) {
+      targetDate.setDate(targetDate.getDate() + 2);
+      body = body.replace(/\bdopodomani\b/ig, '').trim();
+    }
+
+    let hour = 9, minute = 0, hasTime = false;
+    const timeMatch = body.match(/(?:alle|ore)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:$|\s)/i);
+    if (timeMatch) {
+      hour = Math.min(23, Math.max(0, Number(timeMatch[1])));
+      minute = timeMatch[2] ? Math.min(59, Math.max(0, Number(timeMatch[2]))) : 0;
+      hasTime = true;
+      body = body.replace(timeMatch[0], ' ').trim();
+    }
+
+    const title = body.replace(/\s{2,}/g, ' ').trim() || 'Evento da Kira';
+    targetDate.setHours(hour, minute, 0, 0);
+    if (!hasTime && targetDate < now) {
+      targetDate.setDate(targetDate.getDate() + 1);
+    }
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const localIso = `${targetDate.getFullYear()}-${pad(targetDate.getMonth() + 1)}-${pad(targetDate.getDate())}T${pad(targetDate.getHours())}:${pad(targetDate.getMinutes())}:00`;
+
+    const out = await kiraAddCalendarEvent({ title, start: localIso, durationMin: 60 });
+    if (!out || !out.ok) return 'Errore aggiunta evento Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');
+    return `Aggiunto su Google Calendar: "${out.title}" il ${targetDate.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}.`;
+  }
+
+  // 3. Invio nuova email: es. "invia mail a mario@esempio.it oggetto Saluti | Ciao Mario"
+  if (/^(invia mail|manda mail|scrivi mail|invia email|manda email|scrivi email)\b/i.test(low)) {
+    const mailMatch = txt.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+    if (!mailMatch) {
+      return 'Indica un indirizzo email valido (es. "invia mail a nome@dominio.it oggetto ... | testo...").';
+    }
+    const to = mailMatch[1];
+    let rest = txt.slice(mailMatch.index + to.length).trim();
+    rest = rest.replace(/^[,:\s-]+/, '').trim();
+
+    let subject = 'Messaggio da Kira';
+    let bodyText = rest;
+
+    const subjMatch = rest.match(/^(?:oggetto|ogg\.?)\s+([^|\n]+?)(?:\||\n|$)([\s\S]*)$/i);
+    if (subjMatch) {
+      subject = subjMatch[1].trim() || subject;
+      bodyText = (subjMatch[2] || '').replace(/^[|:\s-]+/, '').trim();
+    } else if (rest.includes('|')) {
+      const parts = rest.split('|');
+      subject = parts[0].trim() || subject;
+      bodyText = parts.slice(1).join('|').trim();
+    }
+
+    if (!bodyText) {
+      return `Manca il testo della mail per ${to}. Scrivi ad esempio: invia mail a ${to} oggetto Info | Ciao, ti scrivo per...`;
+    }
+
+    const out = await kiraSendEmail({ to, subject, body: bodyText, draft: false });
+    if (!out || !out.ok) return 'Errore invio mail: ' + (out && out.error ? out.error : 'sconosciuto');
+    return `Mail inviata a ${out.to} con oggetto "${out.subject}".`;
+  }
+
+  return null;
+}
+window.handleNewMailAndCalendar = handleNewMailAndCalendar;
+
+
     async function callGemini(prompt) {
       const key = (localStorage.getItem(KEY_STORAGE) || '').trim();
       if (!key) return 'Inserisci prima la tua Gemini API Key in ⚙️.';
@@ -967,6 +1062,13 @@
       const clean = text.replace(/^(chiedi a gemini|gemini)[:,\s]*/i, '').trim() || text;
 
       if (!forceAi) {
+                const extraOut = await handleNewMailAndCalendar(clean);
+        if (extraOut !== null) {
+          setReply(extraOut);
+          busy = false;
+          if (micOn) startMic();
+          return;
+        }
         const mailOut = await handleMailCommand(clean);
         if (mailOut !== null) {
           setReply(mailOut);
@@ -1097,7 +1199,7 @@
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.14: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.15: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
