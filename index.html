@@ -4,9 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f17">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <title>Kira</title>
+  <link rel="manifest" href="./manifest.json">\n  <link rel="icon" type="image/svg+xml" href="./icon.svg">\n  <title>Kira</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -146,153 +144,58 @@
     .hidden { display: none !important; }
     .muted { color: var(--muted); font-size: 0.82rem; }
     .boxSep { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
-  </style>
-</head>
+  </style>\n</head>
 <body>
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.23</span>
-        <span id="micBadge" class="badge">Locale • 0 consumo</span>
-        <span id="aiBadge" class="badge off">Gemini: OFF</span>
-      </div>
-      <div class="actions">
-        <button type="button" id="btnAi" onclick="toggleAi()">AI: OFF</button>
-        <button type="button" id="btnMic" onclick="toggleMic()">Mic: ON</button>
-        <button type="button" id="btnTts" onclick="toggleTts()">Voce: ON</button>
+        <h1>Kira</h1>\n        <span id="appVerBadge" class="ver">v1.24</span>
+        <span id="micBadge" class="badge">Locale • 0 consumo</span>\n        <span id="aiBadge" class="badge off">Gemini: OFF</span>
+      </div>\n      <div class="actions">\n        <button type="button" id="btnAi" onclick="toggleAi()">AI: OFF</button>
+        <button type="button" id="btnMic" onclick="toggleMic()">Mic: ON</button>\n        <button type="button" id="btnTts" onclick="toggleTts()">Voce: ON</button>
         <div style="display:inline-flex;gap:6px;align-items:center;">
-          <button type="button" class="ok" onclick="toggleBackup()">💾 Backup</button>
-          <button type="button" onclick="toggleSettings()" title="Impostazioni">⚙️</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="backupBox" class="panel hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <strong>💾 Backup & Ripristino Dati</strong>
-        <span id="backupStats" class="muted"></span>
-      </div>
+          <button type="button" class="ok" onclick="toggleBackup()">💾 Backup</button>\n          <button type="button" onclick="toggleSettings()" title="Impostazioni">⚙️</button>
+        </div>\n      </div>
+    </div>\n\n    <div id="backupBox" class="panel hidden">\n      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">\n        <strong>💾 Backup & Ripristino Dati</strong>
+        <span id="backupStats" class="muted"></span>\n      </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" class="ok" onclick="exportBackup()">⬇️ Scarica Backup (.json)</button>
-        <button type="button" class="on" onclick="document.getElementById('importFile').click()">⬆️ Importa da File (.json)</button>
-        <button type="button" onclick="restoreSnapshot()">⏪ Ripristina Ultimo Snapshot</button>
-        <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
-      </div>
-      <div class="boxSep">
-        <div class="muted">Alternativa rapida da appunti:</div>
+        <button type="button" class="ok" onclick="exportBackup()">⬇️ Scarica Backup (.json)</button>\n        <button type="button" class="on" onclick="document.getElementById('importFile').click()">⬆️ Importa da File (.json)</button>
+        <button type="button" onclick="restoreSnapshot()">⏪ Ripristina Ultimo Snapshot</button>\n        <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+      </div>\n      <div class="boxSep">\n        <div class="muted">Alternativa rapida da appunti:</div>
         <div class="chips" style="margin-top:6px;">
-          <button type="button" onclick="copyBackupText()">📋 Copia JSON negli appunti</button>
-          <button type="button" onclick="restoreFromText()">📥 Ripristina dal testo qui sotto</button>
-        </div>
-        <textarea id="backupText" placeholder="Qui compare il JSON esportato oppure puoi incollare un backup JSON per ripristinarlo..."></textarea>
-      </div>
-      <div id="snapInfo" class="muted" style="margin-top:8px;"></div>
-    </div>
-
-    <div id="settingsBox" class="panel hidden">
-      <strong>Configurazione Gemini BYOK, Mail & Aggiornamento App</strong>
+          <button type="button" onclick="copyBackupText()">📋 Copia JSON negli appunti</button>\n          <button type="button" onclick="restoreFromText()">📥 Ripristina dal testo qui sotto</button>
+        </div>\n        <textarea id="backupText" placeholder="Qui compare il JSON esportato oppure puoi incollare un backup JSON per ripristinarlo..."></textarea>
+      </div>\n      <div id="snapInfo" class="muted" style="margin-top:8px;"></div>
+    </div>\n\n    <div id="settingsBox" class="panel hidden">\n      <strong>Configurazione Gemini BYOK, Mail & Aggiornamento App</strong>
       <div class="cmdRow" style="margin-top:8px;">
         <input id="apiKeyInput" type="password" placeholder="Chiave API Gemini (AIza...)">
-        <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>
-      </div>
+        <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>\n      </div>
       <div class="boxSep">
-        <div class="muted">Bridge Gmail (Google Apps Script Web App):</div>
-        <div class="cmdRow" style="margin-top:6px;">
-          <input id="mailUrlInput" type="text" placeholder="URL Web App (.../exec)">
+        <div class="muted">Bridge Gmail (Google Apps Script Web App):</div>\n        <div class="cmdRow" style="margin-top:6px;">\n          <input id="mailUrlInput" type="text" placeholder="URL Web App (.../exec)">
           <input id="mailTokenInput" type="password" placeholder="Token segreto script">
-        </div>
-        <div class="chips" style="margin-top:6px;">
-          <button type="button" class="ok" onclick="saveMailConfig()">Salva Config Mail</button>
-          <button type="button" onclick="runCommand('leggi ultime mail')">Testa Lettura Mail</button>
-        </div>
-      </div>
-      <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.23</span>)</button>
-        <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
-      </div>
-      <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
-    </div>
-
-    <div class="panel">
-      <form id="cmdForm" class="cmdRow">
-        <input id="cmdInput" type="text" placeholder="Di 'Kira...' o scrivi un comando..." required>
-        <button type="submit" class="primary">Invia</button>
-      </form>
-      <div id="liveLine" class="live"></div>
+        </div>\n        <div class="chips" style="margin-top:6px;">\n          <button type="button" class="ok" onclick="saveMailConfig()">Salva Config Mail</button>
+          <button type="button" onclick="runCommand('leggi ultime mail')">Testa Lettura Mail</button>\n        </div>
+      </div>\n      <div class="chips" style="margin-top:10px;">\n        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.24</span>)</button>\n        <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
+      </div>\n      <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
+    </div>\n\n    <div class="panel">\n      <form id="cmdForm" class="cmdRow">\n        <input id="cmdInput" type="text" placeholder="Di 'Kira...' o scrivi un comando..." required>\n        <button type="submit" class="primary">Invia</button>
+      </form>\n      <div id="liveLine" class="live"></div>
       <div class="chips">
-        <button type="button" class="chip" onclick="runCommand('riassunto giornata')">Riassunto</button>
-        <button type="button" class="chip" onclick="runCommand('quali impegni ho')">Impegni</button>
-        <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
-        <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
-      </div>
-      <div id="replyBox" class="reply">Kira v1.23 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
-    </div>
-
-    <div class="tabs">
-      <button type="button" id="tabBtn1" class="tab active" onclick="setTab('agenda')">Agenda & Note</button>
-      <button type="button" id="tabBtn2" class="tab" onclick="setTab('conti')">Gestionale & Calcoli</button>
-    </div>
+        <button type="button" class="chip" onclick="runCommand('riassunto giornata')">Riassunto</button>\n        <button type="button" class="chip" onclick="runCommand('quali impegni ho')">Impegni</button>
+        <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>\n        <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
+      </div>\n      <div id="replyBox" class="reply">Kira v1.24 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+    </div>\n\n    <div class="tabs">\n      <button type="button" id="tabBtn1" class="tab active" onclick="setTab('agenda')">Agenda & Note</button>
+      <button type="button" id="tabBtn2" class="tab" onclick="setTab('conti')">Gestionale & Calcoli</button>\n    </div>
 
     <div id="tabAgenda" class="grid">
       <div class="panel">
-        <strong>Impegni & Calendario</strong>
-        <ul id="eventsList" class="list"></ul>
-      </div>
-      <div class="panel">
-        <strong>Note Rapide</strong>
-        <ul id="notesList" class="list"></ul>
-      </div>
-    </div>
-
-    <div id="tabConti" class="panel hidden">
-      <div class="kpiRow">
-        <div class="kpi"><span>Entrate</span><strong id="kpiIn">0,00 €</strong></div>
-        <div class="kpi"><span>Uscite</span><strong id="kpiOut">0,00 €</strong></div>
-        <div class="kpi"><span>Saldo</span><strong id="kpiBal">0,00 €</strong></div>
-      </div>
-      <strong>Ultimi movimenti salvati</strong>
-      <ul id="ledgerList" class="list"></ul>
-    </div>
-  </div>
-
-  <script>
-    const APP_VERSION = 'v1.23';
-    const DB_KEY = 'kira_db_v1';
-    const SNAP_KEY = 'kira_db_snapshot_v1';
-    const KEY_STORAGE = 'kira_gemini_byok';
-    const MAIL_URL_KEY = 'kira_mail_script_url';
-    const MAIL_TOK_KEY = 'kira_mail_script_token';
-    const DICT_KEY = 'kira_commands_dict_v1';
-
-    const DEFAULT_DICT = {
-      aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira", "echira": "ehi kira", "e chira": "ehi kira" },
-      intents: {
-        triage_mail: ["mail che vale la pena leggere", "vale la pena leggere stasera", "possono aspettare domani", "che c'è di importante nelle mail", "c'è qualcosa di urgente nelle mail", "fammi il punto delle mail", "riassumi le mail"],
-        latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi la mia mail", "leggi ultima mail", "apri la mia mail"],
-        list_mail: ["ultime mail", "nuove mail", "controlla posta", "controlla la posta", "leggi le mail", "leggi mail", "che mail ho"],
-        read_mail_prefix: ["leggi mail", "leggi la mail", "leggi la mia mail", "apri mail", "apri la mail", "leggi email", "leggi messaggio"],
-        reply_mail_prefixes: ["rispondi alla mail", "rispondi a mail", "rispondi a", "rispondi"],
-        confirm_send: ["conferma invio", "conferma", "invia mail", "manda risposta", "si invia", "sì invia"],
-        save_draft: ["salva bozza", "bozza"],
-        cancel_reply: ["annulla risposta", "annulla"],
-        summary: ["riassunto", "riassunto giornata"],
-        events: ["quali impegni", "che impegni", "leggi impegni", "mostra impegni", "impegni", "calendario"],
-        notes: ["leggi note", "che note", "mostra note", "leggi le note", "note"],
-        balance: ["saldo", "riepilogo conti", "quanto ho speso"],
-        backup: ["backup", "esporta backup"],
-        version: ["versione", "che versione sei"]
-      }
-    };
-
-    let dict = (() => {
-      try { return Object.assign({}, DEFAULT_DICT, JSON.parse(localStorage.getItem(DICT_KEY) || '{}')); }
-      catch (e) { return DEFAULT_DICT; }
-    })();
-
-    async function reloadDictionary(notify) {
-      try {
-        const res = await fetch('./commands.json?t=' + Date.now(), { cache: 'no-store' });
+        <strong>Impegni & Calendario</strong>\n        <ul id="eventsList" class="list"></ul>
+      </div>\n      <div class="panel">\n        <strong>Note Rapide</strong>
+        <ul id="notesList" class="list"></ul>\n      </div>
+    </div>\n\n    <div id="tabConti" class="panel hidden">\n      <div class="kpiRow">\n        <div class="kpi"><span>Entrate</span><strong id="kpiIn">0,00 €</strong></div>
+        <div class="kpi"><span>Uscite</span><strong id="kpiOut">0,00 €</strong></div>\n        <div class="kpi"><span>Saldo</span><strong id="kpiBal">0,00 €</strong></div>
+      </div>\n      <strong>Ultimi movimenti salvati</strong>
+      <ul id="ledgerList" class="list"></ul>\n    </div>
+  </div>\n\n  <script>\n    const APP_VERSION = 'v1.24';\n    const DB_KEY = 'kira_db_v1';\n    const SNAP_KEY = 'kira_db_snapshot_v1';\n    const KEY_STORAGE = 'kira_gemini_byok';\n    const MAIL_URL_KEY = 'kira_mail_script_url';\n    const MAIL_TOK_KEY = 'kira_mail_script_token';\n    const DICT_KEY = 'kira_commands_dict_v1';\n\n    const DEFAULT_DICT = {\n      aliases: { "e kirà": "ehi kira", "ekirà": "ehi kira", "ekira": "ehi kira", "e kira": "ehi kira", "echira": "ehi kira", "e chira": "ehi kira" },\n      intents: {\n        triage_mail: ["mail che vale la pena leggere", "vale la pena leggere stasera", "possono aspettare domani", "che c'è di importante nelle mail", "c'è qualcosa di urgente nelle mail", "fammi il punto delle mail", "riassumi le mail"],\n        latest_mail: ["ultima mail", "ultima email", "ultimo messaggio", "leggi la mia ultima mail", "leggi la mia mail", "leggi ultima mail", "apri la mia mail"],\n        list_mail: ["ultime mail", "nuove mail", "controlla posta", "controlla la posta", "leggi le mail", "leggi mail", "che mail ho"],\n        read_mail_prefix: ["leggi mail", "leggi la mail", "leggi la mia mail", "apri mail", "apri la mail", "leggi email", "leggi messaggio"],\n        reply_mail_prefixes: ["rispondi alla mail", "rispondi a mail", "rispondi a", "rispondi"],\n        confirm_send: ["conferma invio", "conferma", "invia mail", "manda risposta", "si invia", "sì invia"],\n        save_draft: ["salva bozza", "bozza"],\n        cancel_reply: ["annulla risposta", "annulla"],\n        summary: ["riassunto", "riassunto giornata"],\n        events: ["quali impegni", "che impegni", "leggi impegni", "mostra impegni", "impegni", "calendario"],\n        notes: ["leggi note", "che note", "mostra note", "leggi le note", "note"],\n        balance: ["saldo", "riepilogo conti", "quanto ho speso"],\n        backup: ["backup", "esporta backup"],\n        version: ["versione", "che versione sei"]\n      }\n    };\n\n    let dict = (() => {\n      try { return Object.assign({}, DEFAULT_DICT, JSON.parse(localStorage.getItem(DICT_KEY) || '{}')); }\n      catch (e) { return DEFAULT_DICT; }\n    })();\n\n    async function reloadDictionary(notify) {\n      try {\n        const res = await fetch('./commands.json?t=' + Date.now(), { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (data && data.intents) {
@@ -305,40 +208,7 @@
           }
         }
       } catch (e) {
-        if (notify) setReply('Uso dizionario locale/cache (impossibile scaricare commands.json).');
-      }
-    }
-
-    function applyAliases(text) {
-      let out = String(text || '');
-      const aliases = dict.aliases || {};
-      Object.keys(aliases).forEach((k) => {
-        const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-        out = out.replace(re, aliases[k]);
-      });
-      return out;
-    }
-
-    function matchesIntent(low, intentName) {
-      const list = (dict.intents && dict.intents[intentName]) || [];
-      return list.some((phrase) => {
-        const p = String(phrase || '').toLowerCase().trim();
-        if (!p) return false;
-        return low === p || low.includes(p);
-      });
-    }
-
-    let lastMailList = [];
-    let pendingMailReply = null;
-    let silenceTimer = null;
-    let lastSpeech = '';
-    let wakeActive = false;
-
-    document.getElementById('appVerBadge').textContent = APP_VERSION;
-    document.getElementById('verSettings').textContent = APP_VERSION;
-
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (notify) setReply('Uso dizionario locale/cache (impossibile scaricare commands.json).');\n      }\n    }\n\n    function applyAliases(text) {\n      let out = String(text || '');\n      const aliases = dict.aliases || {};\n      Object.keys(aliases).forEach((k) => {\n        const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');\n        out = out.replace(re, aliases[k]);\n      });\n      return out;\n    }\n\n    function matchesIntent(low, intentName) {\n      const list = (dict.intents && dict.intents[intentName]) || [];\n      return list.some((phrase) => {\n        const p = String(phrase || '').toLowerCase().trim();\n        if (!p) return false;\n        return low === p || low.includes(p);\n      });\n    }\n\n    let lastMailList = [];\n    let pendingMailReply = null;\n    let silenceTimer = null;\n    let lastSpeech = '';\n    let wakeActive = false;\n\n    document.getElementById('appVerBadge').textContent = APP_VERSION;\n    document.getElementById('verSettings').textContent = APP_VERSION;\n\n    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {\n      navigator.serviceWorker.register('./sw.js').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -420,12 +290,7 @@
       const evUl = document.getElementById('eventsList');
       evUl.innerHTML = db.events.length
         ? db.events.map((ev, i) => `<li class="item"><div><small>${esc(ev.when)}</small>${esc(ev.title)}</div><button type="button" class="danger" onclick="delItem('events',${i})">X</button></li>`).join('')
-        : '<li class="muted">Nessun impegno salvato.</li>';
-
-      const noUl = document.getElementById('notesList');
-      noUl.innerHTML = db.notes.length
-        ? db.notes.map((no, i) => `<li class="item"><div><small>${esc(no.ts)}</small>${esc(no.text)}</div><button type="button" class="danger" onclick="delItem('notes',${i})">X</button></li>`).join('')
-        : '<li class="muted">Nessuna nota salvata.</li>';
+        : '<li class="muted">Nessun impegno salvato.</li>';\n\n      const noUl = document.getElementById('notesList');\n      noUl.innerHTML = db.notes.length\n        ? db.notes.map((no, i) => `<li class="item"><div><small>${esc(no.ts)}</small>${esc(no.text)}</div><button type="button" class="danger" onclick="delItem('notes',${i})">X</button></li>`).join('')\n        : '<li class="muted">Nessuna nota salvata.</li>';
 
       let entrate = 0, uscite = 0;
       db.ledger.forEach((m) => { if (m.type === 'in') entrate += m.amount; else uscite += m.amount; });
@@ -440,87 +305,7 @@
             const sign = m.type === 'in' ? '+' : '-';
             return `<li class="item"><div><small>${esc(m.ts)} • ${m.type === 'in' ? 'Entrata' : 'Spesa'}</small>${sign}${fmtEuro(m.amount)} — ${esc(m.desc)}</div><button type="button" class="danger" onclick="delItem('ledger',${origIdx})">X</button></li>`;
           }).join('')
-        : '<li class="muted">Nessun movimento (es. "spesa 35 gasolio" o "entrata 150").</li>';
-
-      updateBackupMeta();
-    }
-
-    function setTab(t) { db.tab = t; localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); }
-    function delItem(col, idx) { db[col].splice(idx, 1); saveDb(); }
-
-    function toggleBackup() {
-      const box = document.getElementById('backupBox');
-      document.getElementById('settingsBox').classList.add('hidden');
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        updateBackupMeta();
-        document.getElementById('backupText').value = buildBackupPayload();
-      }
-    }
-
-    function toggleSettings() {
-      const box = document.getElementById('settingsBox');
-      document.getElementById('backupBox').classList.add('hidden');
-      box.classList.toggle('hidden');
-      document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';
-      const mCfg = getMailConfig();
-      document.getElementById('mailUrlInput').value = mCfg.url;
-      document.getElementById('mailTokenInput').value = mCfg.token;
-    }
-
-    function saveApiKey() {
-      const val = document.getElementById('apiKeyInput').value.trim();
-      if (val) { localStorage.setItem(KEY_STORAGE, val); setReply('Chiave API Gemini salvata localmente.'); }
-      else { localStorage.removeItem(KEY_STORAGE); setReply('Chiave API Gemini rimossa.'); }
-      document.getElementById('settingsBox').classList.add('hidden');
-    }
-
-    function saveMailConfig() {
-      const u = document.getElementById('mailUrlInput').value.trim();
-      const t = document.getElementById('mailTokenInput').value.trim();
-      if (u) localStorage.setItem(MAIL_URL_KEY, u); else localStorage.removeItem(MAIL_URL_KEY);
-      if (t) localStorage.setItem(MAIL_TOK_KEY, t); else localStorage.removeItem(MAIL_TOK_KEY);
-      setReply(u && t ? 'Configurazione mail salvata.' : 'Configurazione mail aggiornata.');
-      document.getElementById('settingsBox').classList.add('hidden');
-    }
-
-    function getMailConfig() {
-      return {
-        url: (localStorage.getItem(MAIL_URL_KEY) || '').trim(),
-        token: (localStorage.getItem(MAIL_TOK_KEY) || '').trim()
-      };
-    }
-
-    async function callMailBridge(payload) {
-      const cfg = getMailConfig();
-      const cleanUrl = cfg.url.replace(/\s+/g, '');
-      const cleanTok = cfg.token.replace(/\s+/g, '');
-      if (!cleanUrl || !cleanTok) {
-        return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };
-      }
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(cleanUrl)) {
-        return { ok: false, error: 'URL Web App non valido: deve iniziare con https://script.google.com/macros/s/ e finire con /exec.' };
-      }
-      document.getElementById('replyBox').textContent = 'Controllo Gmail...';
-      try {
-        const isReadAction = payload && (payload.action === 'list' || payload.action === 'read');
-        let res;
-        if (isReadAction) {
-          const qs = new URLSearchParams({
-            token: cleanTok,
-            action: payload.action,
-            limit: String(payload.limit || 10),
-            index: String(payload.index || 1)
-          });
-          res = await fetch(cleanUrl + '?' + qs.toString(), {
-            method: 'GET',
-            redirect: 'follow'
-          });
-        } else {
-          res = await fetch(cleanUrl + '?token=' + encodeURIComponent(cleanTok), {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        : '<li class="muted">Nessun movimento (es. "spesa 35 gasolio" o "entrata 150").</li>';\n\n      updateBackupMeta();\n    }\n\n    function setTab(t) { db.tab = t; localStorage.setItem(DB_KEY, JSON.stringify(db)); render(); }\n    function delItem(col, idx) { db[col].splice(idx, 1); saveDb(); }\n\n    function toggleBackup() {\n      const box = document.getElementById('backupBox');\n      document.getElementById('settingsBox').classList.add('hidden');\n      box.classList.toggle('hidden');\n      if (!box.classList.contains('hidden')) {\n        updateBackupMeta();\n        document.getElementById('backupText').value = buildBackupPayload();\n      }\n    }\n\n    function toggleSettings() {\n      const box = document.getElementById('settingsBox');\n      document.getElementById('backupBox').classList.add('hidden');\n      box.classList.toggle('hidden');\n      document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';\n      const mCfg = getMailConfig();\n      document.getElementById('mailUrlInput').value = mCfg.url;\n      document.getElementById('mailTokenInput').value = mCfg.token;\n    }\n\n    function saveApiKey() {\n      const val = document.getElementById('apiKeyInput').value.trim();\n      if (val) { localStorage.setItem(KEY_STORAGE, val); setReply('Chiave API Gemini salvata localmente.'); }\n      else { localStorage.removeItem(KEY_STORAGE); setReply('Chiave API Gemini rimossa.'); }\n      document.getElementById('settingsBox').classList.add('hidden');\n    }\n\n    function saveMailConfig() {\n      const u = document.getElementById('mailUrlInput').value.trim();\n      const t = document.getElementById('mailTokenInput').value.trim();\n      if (u) localStorage.setItem(MAIL_URL_KEY, u); else localStorage.removeItem(MAIL_URL_KEY);\n      if (t) localStorage.setItem(MAIL_TOK_KEY, t); else localStorage.removeItem(MAIL_TOK_KEY);\n      setReply(u && t ? 'Configurazione mail salvata.' : 'Configurazione mail aggiornata.');\n      document.getElementById('settingsBox').classList.add('hidden');\n    }\n\n    function getMailConfig() {\n      return {\n        url: (localStorage.getItem(MAIL_URL_KEY) || '').trim(),\n        token: (localStorage.getItem(MAIL_TOK_KEY) || '').trim()\n      };\n    }\n\n    async function callMailBridge(payload) {\n      const cfg = getMailConfig();\n      const cleanUrl = cfg.url.replace(/\s+/g, '');\n      const cleanTok = cfg.token.replace(/\s+/g, '');\n      if (!cleanUrl || !cleanTok) {\n        return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };\n      }\n      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(cleanUrl)) {\n        return { ok: false, error: 'URL Web App non valido: deve iniziare con https://script.google.com/macros/s/ e finire con /exec.' };\n      }\n      document.getElementById('replyBox').textContent = 'Controllo Gmail...';\n      try {\n        const isReadAction = payload && (payload.action === 'list' || payload.action === 'read');\n        let res;\n        if (isReadAction) {\n          const qs = new URLSearchParams({\n            token: cleanTok,\n            action: payload.action,\n            limit: String(payload.limit || 10),\n            index: String(payload.index || 1)\n          });\n          res = await fetch(cleanUrl + '?' + qs.toString(), {\n            method: 'GET',\n            redirect: 'follow'\n          });\n        } else {\n          res = await fetch(cleanUrl + '?token=' + encodeURIComponent(cleanTok), {\n            method: 'POST',\n            redirect: 'follow',\n            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(Object.assign({ token: cleanTok }, payload))
           });
         }
@@ -531,26 +316,7 @@
           return { ok: false, error: 'Lo script Google ha risposto con HTML invece di JSON (verifica che la Web App sia distribuita con accesso "Chiunque").' };
         }
       } catch (err) {
-        return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };
-      }
-    }
-
-    function buildBackupPayload() {
-      return JSON.stringify({
-        app: 'Kira',
-        version: APP_VERSION,
-        exportedAt: nowStr(),
-        events: db.events,
-        notes: db.notes,
-        ledger: db.ledger,
-        tab: db.tab
-      }, null, 2);
-    }
-
-    function exportBackup() {
-      const payload = buildBackupPayload();
-      document.getElementById('backupText').value = payload;
-      const blob = new Blob([payload], { type: 'application/json' });
+        return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };\n      }\n    }\n\n    function buildBackupPayload() {\n      return JSON.stringify({\n        app: 'Kira',\n        version: APP_VERSION,\n        exportedAt: nowStr(),\n        events: db.events,\n        notes: db.notes,\n        ledger: db.ledger,\n        tab: db.tab\n      }, null, 2);\n    }\n\n    function exportBackup() {\n      const payload = buildBackupPayload();\n      document.getElementById('backupText').value = payload;\n      const blob = new Blob([payload], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -669,138 +435,15 @@
       if (mIva) {
         const base = parseFloat(mIva[1].replace(',', '.'));
         const aliq = mIva[2] ? parseFloat(mIva[2].replace(',', '.')) : 22;
-        const tot = base * (1 + aliq / 100);
-        return `${base.toFixed(2)} € + IVA ${aliq}% = ${tot.toFixed(2)} € (IVA: ${(tot - base).toFixed(2)} €)`;
-      }
-      const mScorp = low.match(/scorporo\s+iva\s+(\d+(?:[.,]\d+)?)(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);
-      if (mScorp) {
-        const lordo = parseFloat(mScorp[1].replace(',', '.'));
-        const aliq = mScorp[2] ? parseFloat(mScorp[2].replace(',', '.')) : 22;
-        const imp = lordo / (1 + aliq / 100);
-        return `Scorporo IVA ${aliq}% su ${lordo.toFixed(2)} €: Imponibile ${imp.toFixed(2)} € + IVA ${(lordo - imp).toFixed(2)} €`;
-      }
-      if (/(quanto fa|calcola|più|piu|meno|per|diviso|[+\-*/%])/.test(low)) {
+        const tot = base * (1 + aliq / 100);\n        return `${base.toFixed(2)} € + IVA ${aliq}% = ${tot.toFixed(2)} € (IVA: ${(tot - base).toFixed(2)} €)`;\n      }\n      const mScorp = low.match(/scorporo\s+iva\s+(\d+(?:[.,]\d+)?)(?:\s*(?:al\s*)?(\d+(?:[.,]\d+)?)%?)?/);\n      if (mScorp) {\n        const lordo = parseFloat(mScorp[1].replace(',', '.'));\n        const aliq = mScorp[2] ? parseFloat(mScorp[2].replace(',', '.')) : 22;\n        const imp = lordo / (1 + aliq / 100);\n        return `Scorporo IVA ${aliq}% su ${lordo.toFixed(2)} €: Imponibile ${imp.toFixed(2)} € + IVA ${(lordo - imp).toFixed(2)} €`;\n      }\n      if (/(quanto fa|calcola|più|piu|meno|per|diviso|[+\-*/%])/.test(low)) {
         let expr = low
           .replace(/quanto fa|calcola/g, '')
-          .replace(/(\d+(?:[.,]\d+)?)\s*%\s*di\s*(\d+(?:[.,]\d+)?)/g, '($1/100)*$2')
-          .replace(/più|piu/g, '+')
-          .replace(/meno/g, '-')
-          .replace(/per|x/g, '*')
-          .replace(/diviso/g, '/')
+          .replace(/(\d+(?:[.,]\d+)?)\s*%\s*di\s*(\d+(?:[.,]\d+)?)/g, '($1/100)*$2')\n          .replace(/più|piu/g, '+')\n          .replace(/meno/g, '-')\n          .replace(/per|x/g, '*')\n          .replace(/diviso/g, '/')
           .replace(/,/g, '.')
-          .replace(/[^0-9+\-*/(). ]/g, '')
-          .trim();
-        if (/\d\s*[+\-*/]\s*\d/.test(expr)) {
+          .replace(/[^0-9+\-*/(). ]/g, '')\n          .trim();\n        if (/\d\s*[+\-*/]\s*\d/.test(expr)) {
           try {
             const val = Function('"use strict";return (' + expr + ')')();
-            if (typeof val === 'number' && isFinite(val)) return `Risultato: ${Math.round(val * 10000) / 10000}`;
-          } catch (e) {}
-        }
-      }
-      return null;
-    }
-
-    async function handleMailCommand(raw) {
-      const low = raw.trim().toLowerCase();
-
-      if (pendingMailReply && matchesIntent(low, 'confirm_send')) {
-        const draft = pendingMailReply;
-        pendingMailReply = null;
-        const out = await callMailBridge({
-          action: 'reply',
-          index: draft.index,
-          messageId: draft.messageId,
-          body: draft.body,
-          draft: false
-        });
-        if (!out.ok) return `Errore invio mail: ${out.error || 'sconosciuto'}`;
-        return `Mail inviata a ${out.to} (Oggetto: ${out.subject}).`;
-      }
-
-      if (pendingMailReply && matchesIntent(low, 'save_draft')) {
-        const draft = pendingMailReply;
-        pendingMailReply = null;
-        const out = await callMailBridge({
-          action: 'reply',
-          index: draft.index,
-          messageId: draft.messageId,
-          body: draft.body,
-          draft: true
-        });
-        if (!out.ok) return `Errore salvataggio bozza: ${out.error || 'sconosciuto'}`;
-        return `Bozza salvata per ${out.to} (Oggetto: ${out.subject}).`;
-      }
-
-      if (pendingMailReply && matchesIntent(low, 'cancel_reply')) {
-        pendingMailReply = null;
-        return 'Risposta mail annullata.';
-      }
-
-      const replyPrefs = ((dict.intents && dict.intents.reply_mail_prefixes) || ['rispondi']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-      const mReply = raw.trim().match(new RegExp('^(?:' + replyPrefs + ')\\s+(?:la\\s+)?(?:mail|email|messaggio)?\\s*(?:numero\\s*|n\\.?\\s*)?(\\d+)?\\s*(?:scrivendo|dicendo|con\\s+il\\s+testo|:)?\\s+(.+)$', 'i'));
-      if (mReply) {
-        const idx = mReply[1] ? parseInt(mReply[1], 10) : 1;
-        const bodyTxt = mReply[2].trim();
-        const readRes = await callMailBridge({ action: 'read', index: idx });
-        if (!readRes.ok || !readRes.message) {
-          return `Impossibile leggere la mail ${idx}: ${readRes.error || 'non trovata'}.`;
-        }
-        pendingMailReply = {
-          index: idx,
-          messageId: readRes.message.messageId,
-          to: readRes.message.from,
-          subject: readRes.message.subject,
-          body: bodyTxt
-        };
-        return `Bozza pronta per: ${readRes.message.from}\nOggetto: ${readRes.message.subject}\nTesto: "${bodyTxt}"\n\nDimmi "conferma invio" per inviarla oppure "salva bozza".`;
-      }
-
-      if (matchesIntent(low, 'latest_mail')) {
-        const res = await callMailBridge({ action: 'read', index: 1 });
-        if (!res.ok || !res.message) {
-          return `Impossibile leggere l'ultima mail: ${res.error || 'non trovata'}.`;
-        }
-        const m = res.message;
-        return `Ultima mail\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
-      }
-
-      const readPrefs = ((dict.intents && dict.intents.read_mail_prefix) || ['leggi mail', 'apri mail']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-      const mRead = low.match(new RegExp('^(?:' + readPrefs + ')(?:\\s+(?:numero\\s*|n\\.?\\s*)?(\\d+))?$', 'i'));
-      if (mRead) {
-        const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;
-        const res = await callMailBridge({ action: 'read', index: idx });
-        if (!res.ok || !res.message) {
-          return `Impossibile leggere la mail ${idx}: ${res.error || 'non trovata'}.`;
-        }
-        const m = res.message;
-        return `Mail ${idx}\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
-      }
-
-      if (matchesIntent(low, 'triage_mail')) {
-        const res = await callMailBridge({ action: 'list', limit: 10 });
-        if (!res.ok) {
-          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;
-        }
-        lastMailList = Array.isArray(res.messages) ? res.messages : [];
-        if (!lastMailList.length) return 'Non ci sono mail recenti nella posta in arrivo.';
-
-        const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();
-        if (!apiKey) {
-          const lines = lastMailList.map((item) =>
-            `${item.index}. Da: ${item.from} — Oggetto: ${item.subject}`
-          );
-          return 'Non hai una chiave Gemini salvata per il triage AI. Ecco le ultime mail:\n' + lines.join('\n');
-        }
-
-        document.getElementById('replyBox').textContent = 'Analizzo le mail con Gemini...';
-        const compactList = lastMailList.map((m) =>
-          `#${m.index} | Da: ${m.from} | Oggetto: ${m.subject} | Anteprima: ${m.snippet}`
-        ).join('\n');
-
-        const prompt =
-          "Sei un assistente personale pratico. L'utente è appena tornato a casa dal lavoro e chiede se ci sono mail che vale la pena leggere stasera o che possono aspettare domani.\n" +
-          "Analizza questa lista di mail e rispondi in italiano in modo chiaro, diretto e adatto anche all'ascolto vocale (senza simboli complessi):\n" +
-          "1) Indica chiaramente cosa vale la pena leggere/gestire stasera (con il numero # e il motivo in una riga).\n" +
+            if (typeof val === 'number' && isFinite(val)) return `Risultato: ${Math.round(val * 10000) / 10000}`;\n          } catch (e) {}\n        }\n      }\n      return null;\n    }\n\n    async function handleMailCommand(raw) {\n      const low = raw.trim().toLowerCase();\n\n      if (pendingMailReply && matchesIntent(low, 'confirm_send')) {\n        const draft = pendingMailReply;\n        pendingMailReply = null;\n        const out = await callMailBridge({\n          action: 'reply',\n          index: draft.index,\n          messageId: draft.messageId,\n          body: draft.body,\n          draft: false\n        });\n        if (!out.ok) return `Errore invio mail: ${out.error || 'sconosciuto'}`;\n        return `Mail inviata a ${out.to} (Oggetto: ${out.subject}).`;\n      }\n\n      if (pendingMailReply && matchesIntent(low, 'save_draft')) {\n        const draft = pendingMailReply;\n        pendingMailReply = null;\n        const out = await callMailBridge({\n          action: 'reply',\n          index: draft.index,\n          messageId: draft.messageId,\n          body: draft.body,\n          draft: true\n        });\n        if (!out.ok) return `Errore salvataggio bozza: ${out.error || 'sconosciuto'}`;\n        return `Bozza salvata per ${out.to} (Oggetto: ${out.subject}).`;\n      }\n\n      if (pendingMailReply && matchesIntent(low, 'cancel_reply')) {\n        pendingMailReply = null;\n        return 'Risposta mail annullata.';\n      }\n\n      const replyPrefs = ((dict.intents && dict.intents.reply_mail_prefixes) || ['rispondi']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');\n      const mReply = raw.trim().match(new RegExp('^(?:' + replyPrefs + ')\\s+(?:la\\s+)?(?:mail|email|messaggio)?\\s*(?:numero\\s*|n\\.?\\s*)?(\\d+)?\\s*(?:scrivendo|dicendo|con\\s+il\\s+testo|:)?\\s+(.+)$', 'i'));\n      if (mReply) {\n        const idx = mReply[1] ? parseInt(mReply[1], 10) : 1;\n        const bodyTxt = mReply[2].trim();\n        const readRes = await callMailBridge({ action: 'read', index: idx });\n        if (!readRes.ok || !readRes.message) {\n          return `Impossibile leggere la mail ${idx}: ${readRes.error || 'non trovata'}.`;\n        }\n        pendingMailReply = {\n          index: idx,\n          messageId: readRes.message.messageId,\n          to: readRes.message.from,\n          subject: readRes.message.subject,\n          body: bodyTxt\n        };\n        return `Bozza pronta per: ${readRes.message.from}\nOggetto: ${readRes.message.subject}\nTesto: "${bodyTxt}"\n\nDimmi "conferma invio" per inviarla oppure "salva bozza".`;\n      }\n\n      if (matchesIntent(low, 'latest_mail')) {\n        const res = await callMailBridge({ action: 'read', index: 1 });\n        if (!res.ok || !res.message) {\n          return `Impossibile leggere l'ultima mail: ${res.error || 'non trovata'}.`;\n        }\n        const m = res.message;\n        return `Ultima mail\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;\n      }\n\n      const readPrefs = ((dict.intents && dict.intents.read_mail_prefix) || ['leggi mail', 'apri mail']).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');\n      const mRead = low.match(new RegExp('^(?:' + readPrefs + ')(?:\\s+(?:numero\\s*|n\\.?\\s*)?(\\d+))?$', 'i'));\n      if (mRead) {\n        const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;\n        const res = await callMailBridge({ action: 'read', index: idx });\n        if (!res.ok || !res.message) {\n          return `Impossibile leggere la mail ${idx}: ${res.error || 'non trovata'}.`;\n        }\n        const m = res.message;\n        return `Mail ${idx}\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;\n      }\n\n      if (matchesIntent(low, 'triage_mail')) {\n        const res = await callMailBridge({ action: 'list', limit: 10 });\n        if (!res.ok) {\n          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;\n        }\n        lastMailList = Array.isArray(res.messages) ? res.messages : [];\n        if (!lastMailList.length) return 'Non ci sono mail recenti nella posta in arrivo.';\n\n        const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();\n        if (!apiKey) {\n          const lines = lastMailList.map((item) =>\n            `${item.index}. Da: ${item.from} — Oggetto: ${item.subject}`\n          );\n          return 'Non hai una chiave Gemini salvata per il triage AI. Ecco le ultime mail:\n' + lines.join('\n');\n        }\n\n        document.getElementById('replyBox').textContent = 'Analizzo le mail con Gemini...';\n        const compactList = lastMailList.map((m) =>\n          `#${m.index} | Da: ${m.from} | Oggetto: ${m.subject} | Anteprima: ${m.snippet}`\n        ).join('\n');\n\n        const prompt =\n          "Sei un assistente personale pratico. L'utente è appena tornato a casa dal lavoro e chiede se ci sono mail che vale la pena leggere stasera o che possono aspettare domani.\n" +\n          "Analizza questa lista di mail e rispondi in italiano in modo chiaro, diretto e adatto anche all'ascolto vocale (senza simboli complessi):\n" +\n          "1) Indica chiaramente cosa vale la pena leggere/gestire stasera (con il numero # e il motivo in una riga).\n" +
           "2) Indica cosa può tranquillamente aspettare domani (es. newsletter, promozioni, aggiornamenti non urgenti).\n" +
           "3) Se non c'è nulla di urgente, dillo subito.\n\n" +
           "MAIL:\n" + compactList;
@@ -920,7 +563,7 @@
     }
 
     
-// === KIRA v1.23: Comandi diretti per nuova mail e Google Calendar ===
+// === KIRA v1.24: Comandi diretti per nuova mail e Google Calendar ===
 async function handleNewMailAndCalendar(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
@@ -1015,7 +658,7 @@ window.handleNewMailAndCalendar = handleNewMailAndCalendar;
 
 
     
-// === KIRA v1.23: Comando rapido Expense Manager ===
+// === KIRA v1.24: Comando rapido Expense Manager ===
 function guessExpenseCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
@@ -1046,7 +689,7 @@ function guessExpenseCategory(text) {
     window.openExpenseManagerApp = openExpenseManagerApp;
 
     
-    // === KIRA v1.23: Triage 100% locale notifiche WhatsApp ===
+    // === KIRA v1.24: Triage 100% locale notifiche WhatsApp ===
     const WA_STORE_KEY = 'kira_wa_notifs_v1';
 
     function loadWaNotifs() {
@@ -1214,7 +857,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.23: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.24: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -1236,7 +879,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-    // === KIRA v1.23: Voce piu naturale, calda e regolabile in locale ===
+    // === KIRA v1.24: Voce piu naturale, calda e regolabile in locale ===
     const VOICE_PREF_KEY = 'kira_voice_prefs_v1';
 
     function loadVoicePrefs() {
@@ -1282,8 +925,7 @@ window.handleExpenseCommand = handleExpenseCommand;
       return String(rawText || '')
         .replace(/[*#_`~]/g, '')
         .replace(/https?:\/\/\S+/g, 'link')
-        .replace(/\s*
-+\s*/g, '. ')
+        .replace(/\s*\n+\s*/g, '. ')
         .replace(/\s{2,}/g, ' ')
         .trim();
     }
@@ -1383,10 +1025,7 @@ window.handleExpenseCommand = handleExpenseCommand;
     async function callGemini(prompt) {
       const key = (localStorage.getItem(KEY_STORAGE) || '').trim();
       if (!key) return 'Modalità locale attiva (AI OFF): comando non riconosciuto. Usa i comandi locali o attiva AI se vuoi usare Gemini.';
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);\n      const res = await fetch(url, {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: 'Rispondi in italiano in modo pratico, diretto e sintetico:\n' + prompt }] }]
         })
@@ -1586,47 +1225,12 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.23: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.24: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
-  const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
-  const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
-  const gasUrl = (urlInput && urlInput.value.trim()) || localStorage.getItem('kira_gas_url') || localStorage.getItem('gas_url') || localStorage.getItem('mail_bridge_url') || '';
-  const gasToken = (tokenInput && tokenInput.value.trim()) || localStorage.getItem('kira_gas_token') || localStorage.getItem('gas_token') || 'KIRA';
-
-  if (!gasUrl) {
-    throw new Error('URL Web App (/exec) non configurato.');
+  const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');\n  const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');\n  const gasUrl = (urlInput && urlInput.value.trim()) || localStorage.getItem('kira_gas_url') || localStorage.getItem('gas_url') || localStorage.getItem('mail_bridge_url') || '';\n  const gasToken = (tokenInput && tokenInput.value.trim()) || localStorage.getItem('kira_gas_token') || localStorage.getItem('gas_token') || 'KIRA';\n\n  if (!gasUrl) {\n    throw new Error('URL Web App (/exec) non configurato.');
   }
 
   const res = await fetch(gasUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ token: gasToken }, payload))
-  });
-
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch (e) {
-    throw new Error('Risposta GAS non JSON: ' + text.slice(0, 140));
-  }
-}
-
-async function kiraSendEmail({ to, subject, body, draft = false }) {
-  return await kiraGasRequest({ action: 'send', to, subject, body, draft });
-}
-
-async function kiraListCalendar(days = 7) {
-  return await kiraGasRequest({ action: 'calendar_list', days });
-}
-
-async function kiraAddCalendarEvent({ title, start, end = '', durationMin = 60, location = '', description = '' }) {
-  return await kiraGasRequest({ action: 'calendar_add', title, start, end, durationMin, location, description });
-}
-
-window.kiraSendEmail = kiraSendEmail;
-window.kiraListCalendar = kiraListCalendar;
-window.kiraAddCalendarEvent = kiraAddCalendarEvent;
-
-</script>
-</body>
-</html>
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },\n    body: JSON.stringify(Object.assign({ token: gasToken }, payload))\n  });\n\n  const text = await res.text();\n  try {\n    return JSON.parse(text);\n  } catch (e) {\n    throw new Error('Risposta GAS non JSON: ' + text.slice(0, 140));\n  }\n}\n\nasync function kiraSendEmail({ to, subject, body, draft = false }) {\n  return await kiraGasRequest({ action: 'send', to, subject, body, draft });\n}\n\nasync function kiraListCalendar(days = 7) {\n  return await kiraGasRequest({ action: 'calendar_list', days });\n}\n\nasync function kiraAddCalendarEvent({ title, start, end = '', durationMin = 60, location = '', description = '' }) {\n  return await kiraGasRequest({ action: 'calendar_add', title, start, end, durationMin, location, description });\n}\n\nwindow.kiraSendEmail = kiraSendEmail;\nwindow.kiraListCalendar = kiraListCalendar;\nwindow.kiraAddCalendarEvent = kiraAddCalendarEvent;\n\n</script>
+</body>\n</html>
