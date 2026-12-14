@@ -495,9 +495,10 @@
       return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Nessuna risposta.';
     }
 
-    function stripWake(t) {
-      const m = t.match(/(?:ehi|hey|ok|ciao)\s+kira[\s,.:;-]*(.*)/i);
-      return m ? ((m[1] || '').trim() || 'riassunto giornata') : t.trim();
+    function parseWakeCommand(t) {
+      const m = t.match(/(?:ehi|hey|ok|ciao)\s+k+i+r+a+[\s,.:;-]*(.*)/i);
+      if (!m) return null;
+      return (m[1] || '').trim() || 'riassunto giornata';
     }
 
     function stopMic() {
@@ -544,8 +545,13 @@
 
     function scheduleAutoSend(txt) {
       clearTimeout(silenceTimer);
-      if (!txt.trim() || busy) return;
-      silenceTimer = setTimeout(() => { runCommand(stripWake(txt.trim())); }, 2000);
+      const clean = txt.trim();
+      if (!clean || busy) return;
+      const cmd = parseWakeCommand(clean);
+      if (!cmd) return;
+      silenceTimer = setTimeout(() => {
+        if (!busy && micOn) runCommand(cmd);
+      }, 1800);
     }
 
     function startMic() {
@@ -577,14 +583,27 @@
 
         rec.onerror = (ev) => {
           if (!micOn || busy) return;
-          if (ev && ev.error === 'not-allowed') { badge.textContent = 'Locale • Usa mic tastiera'; live.textContent = ''; return; }
-          setTimeout(() => { if (micOn && !busy) startMic(); }, 600);
+          const errCode = ev && ev.error ? ev.error : '';
+          if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+            micOn = false;
+            document.getElementById('btnMic').textContent = 'Mic: OFF';
+            badge.textContent = 'Locale • Usa mic tastiera';
+            live.textContent = '';
+            return;
+          }
+          setTimeout(() => { if (micOn && !busy && !rec) startMic(); }, 1500);
         };
 
         rec.onend = () => {
+          const pending = lastSpeech.trim();
+          lastSpeech = '';
+          rec = null;
           if (!micOn || busy) return;
-          if (lastSpeech.trim()) scheduleAutoSend(lastSpeech);
-          else setTimeout(() => { if (micOn && !busy) startMic(); }, 250);
+          if (pending && parseWakeCommand(pending)) {
+            scheduleAutoSend(pending);
+          } else {
+            setTimeout(() => { if (micOn && !busy && !rec) startMic(); }, 1200);
+          }
         };
 
         rec.start();
