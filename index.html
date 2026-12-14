@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f17">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -105,7 +105,8 @@
       border: 1px solid #334155;
       background: var(--card2);
       color: var(--text);
-      font-size: 0.94rem;
+      font-size: 16px;
+      touch-action: manipulation;
       font-family: inherit;
     }
     textarea { width: 100%; min-height: 84px; margin-top: 8px; font-family: monospace; font-size: 0.8rem; }
@@ -151,7 +152,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.4</span>
+        <span id="appVerBadge" class="ver">v1.6</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -189,15 +190,26 @@
     </div>
 
     <div id="settingsBox" class="panel hidden">
-      <strong>Configurazione Gemini BYOK & Aggiornamento App</strong>
+      <strong>Configurazione Gemini BYOK, Mail & Aggiornamento App</strong>
       <div class="cmdRow" style="margin-top:8px;">
         <input id="apiKeyInput" type="password" placeholder="Chiave API Gemini (AIza...)">
         <button type="button" class="on" onclick="saveApiKey()">Salva Key</button>
       </div>
-      <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.4</span>)</button>
+      <div class="boxSep">
+        <div class="muted">Bridge Gmail (Google Apps Script Web App):</div>
+        <div class="cmdRow" style="margin-top:6px;">
+          <input id="mailUrlInput" type="text" placeholder="URL Web App (.../exec)">
+          <input id="mailTokenInput" type="password" placeholder="Token segreto script">
+        </div>
+        <div class="chips" style="margin-top:6px;">
+          <button type="button" class="ok" onclick="saveMailConfig()">Salva Config Mail</button>
+          <button type="button" onclick="runCommand('leggi ultime mail')">Testa Lettura Mail</button>
+        </div>
       </div>
-      <div class="muted" style="margin-top:8px;">I dati restano salvati in localStorage anche quando aggiorni l'app.</div>
+      <div class="chips" style="margin-top:10px;">
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.6</span>)</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>
 
     <div class="panel">
@@ -212,7 +224,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.4 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
+      <div id="replyBox" class="reply">Kira v1.6 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "chiedi a Gemini ...".</div>
     </div>
 
     <div class="tabs">
@@ -243,10 +255,14 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.4';
+    const APP_VERSION = 'v1.6';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
+    const MAIL_URL_KEY = 'kira_mail_script_url';
+    const MAIL_TOK_KEY = 'kira_mail_script_token';
+    let lastMailList = [];
+    let pendingMailReply = null;
 
     document.getElementById('appVerBadge').textContent = APP_VERSION;
     document.getElementById('verSettings').textContent = APP_VERSION;
@@ -374,6 +390,9 @@
       document.getElementById('backupBox').classList.add('hidden');
       box.classList.toggle('hidden');
       document.getElementById('apiKeyInput').value = localStorage.getItem(KEY_STORAGE) || '';
+      const mCfg = getMailConfig();
+      document.getElementById('mailUrlInput').value = mCfg.url;
+      document.getElementById('mailTokenInput').value = mCfg.token;
     }
 
     function saveApiKey() {
@@ -381,6 +400,37 @@
       if (val) { localStorage.setItem(KEY_STORAGE, val); setReply('Chiave API Gemini salvata localmente.'); }
       else { localStorage.removeItem(KEY_STORAGE); setReply('Chiave API Gemini rimossa.'); }
       document.getElementById('settingsBox').classList.add('hidden');
+    }
+
+    function saveMailConfig() {
+      const u = document.getElementById('mailUrlInput').value.trim();
+      const t = document.getElementById('mailTokenInput').value.trim();
+      if (u) localStorage.setItem(MAIL_URL_KEY, u); else localStorage.removeItem(MAIL_URL_KEY);
+      if (t) localStorage.setItem(MAIL_TOK_KEY, t); else localStorage.removeItem(MAIL_TOK_KEY);
+      setReply(u && t ? 'Configurazione mail salvata.' : 'Configurazione mail aggiornata.');
+      document.getElementById('settingsBox').classList.add('hidden');
+    }
+
+    function getMailConfig() {
+      return {
+        url: (localStorage.getItem(MAIL_URL_KEY) || '').trim(),
+        token: (localStorage.getItem(MAIL_TOK_KEY) || '').trim()
+      };
+    }
+
+    async function callMailBridge(payload) {
+      const cfg = getMailConfig();
+      if (!cfg.url || !cfg.token) {
+        return { ok: false, error: 'Configura prima URL Web App e Token in ⚙️ Impostazioni.' };
+      }
+      const sep = cfg.url.includes('?') ? '&' : '?';
+      const fullUrl = cfg.url + sep + 'token=' + encodeURIComponent(cfg.token);
+      const res = await fetch(fullUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ token: cfg.token }, payload))
+      });
+      return await res.json();
     }
 
     function buildBackupPayload() {
@@ -554,6 +604,97 @@
       return null;
     }
 
+    async function handleMailCommand(raw) {
+      const low = raw.trim().toLowerCase();
+
+      if (pendingMailReply && /^(conferma invio|conferma|invia mail|manda risposta|sì invia|si invia)/i.test(low)) {
+        const draft = pendingMailReply;
+        pendingMailReply = null;
+        const out = await callMailBridge({
+          action: 'reply',
+          index: draft.index,
+          messageId: draft.messageId,
+          body: draft.body,
+          draft: false
+        });
+        if (!out.ok) return `Errore invio mail: ${out.error || 'sconosciuto'}`;
+        return `Mail inviata a ${out.to} (Oggetto: ${out.subject}).`;
+      }
+
+      if (pendingMailReply && /^(salva bozza|bozza)/i.test(low)) {
+        const draft = pendingMailReply;
+        pendingMailReply = null;
+        const out = await callMailBridge({
+          action: 'reply',
+          index: draft.index,
+          messageId: draft.messageId,
+          body: draft.body,
+          draft: true
+        });
+        if (!out.ok) return `Errore salvataggio bozza: ${out.error || 'sconosciuto'}`;
+        return `Bozza salvata per ${out.to} (Oggetto: ${out.subject}).`;
+      }
+
+      if (pendingMailReply && /^(annulla risposta|annulla)/i.test(low)) {
+        pendingMailReply = null;
+        return 'Risposta mail annullata.';
+      }
+
+      const mReply = raw.trim().match(/^(?:rispondi|rispondi a)\s+(?:la\s+)?(?:mail|email|messaggio)?\s*(?:numero\s*|n\.?\s*)?(\d+)?\s*(?:scrivendo|dicendo|con\s+il\s+testo|:)?\s+(.+)$/i);
+      if (mReply) {
+        const idx = mReply[1] ? parseInt(mReply[1], 10) : 1;
+        const bodyTxt = mReply[2].trim();
+        const readRes = await callMailBridge({ action: 'read', index: idx });
+        if (!readRes.ok || !readRes.message) {
+          return `Impossibile leggere la mail ${idx}: ${readRes.error || 'non trovata'}.`;
+        }
+        pendingMailReply = {
+          index: idx,
+          messageId: readRes.message.messageId,
+          to: readRes.message.from,
+          subject: readRes.message.subject,
+          body: bodyTxt
+        };
+        return `Bozza pronta per: ${readRes.message.from}
+Oggetto: ${readRes.message.subject}
+Testo: "${bodyTxt}"
+
+Dimmi "conferma invio" per inviarla oppure "salva bozza".`;
+      }
+
+      const mRead = low.match(/^(?:leggi|apri)\s+(?:la\s+)?(?:mail|email|messaggio)(?:\s+(?:numero\s*|n\.?\s*)?(\d+))?$/i);
+      if (mRead) {
+        const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;
+        const res = await callMailBridge({ action: 'read', index: idx });
+        if (!res.ok || !res.message) {
+          return `Impossibile leggere la mail ${idx}: ${res.error || 'non trovata'}.`;
+        }
+        const m = res.message;
+        return `Mail ${idx}
+Da: ${m.from}
+Oggetto: ${m.subject}
+
+${m.body.slice(0, 1200)}`;
+      }
+
+      if (/(?:ultime\s+mail|nuove\s+mail|controlla\s+(?:la\s+)?posta|leggi\s+(?:le\s+)?mail|che\s+mail\s+ho)/i.test(low)) {
+        const res = await callMailBridge({ action: 'list', limit: 6 });
+        if (!res.ok) {
+          return `Errore lettura mail: ${res.error || 'verifica URL e Token'}.`;
+        }
+        lastMailList = Array.isArray(res.messages) ? res.messages : [];
+        if (!lastMailList.length) return 'Nessuna mail recente in arrivo.';
+        const lines = lastMailList.map((item) =>
+          `${item.index}. Da: ${item.from} — Oggetto: ${item.subject} (${item.snippet.slice(0, 90)})`
+        );
+        return 'Ultime mail:
+' + lines.join('
+');
+      }
+
+      return null;
+    }
+
     function handleLocal(raw) {
       const txt = raw.trim();
       const low = txt.toLowerCase();
@@ -693,6 +834,13 @@
       const clean = text.replace(/^(chiedi a gemini|gemini)[:,\s]*/i, '').trim() || text;
 
       if (!forceAi) {
+        const mailOut = await handleMailCommand(clean);
+        if (mailOut !== null) {
+          setReply(mailOut);
+          busy = false;
+          if (micOn) startMic();
+          return;
+        }
         const loc = handleLocal(clean);
         if (loc.ok) {
           setReply(loc.msg);
