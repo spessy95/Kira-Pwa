@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.6</span>
+        <span id="appVerBadge" class="ver">v1.7</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.6</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.7</span>)</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
     </div>
@@ -225,7 +225,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.6 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.7 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -256,7 +256,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -660,7 +660,16 @@
         return `Bozza pronta per: ${readRes.message.from}\nOggetto: ${readRes.message.subject}\nTesto: "${bodyTxt}"\n\nDimmi "conferma invio" per inviarla oppure "salva bozza".`;
       }
 
-      const mRead = low.match(/^(?:leggi|apri)\s+(?:la\s+)?(?:mail|email|messaggio)(?:\s+(?:numero\s*|n\.?\s*)?(\d+))?$/i);
+      if (/(?:ultima\s+mail|ultima\s+email|ultimo\s+messaggio|leggi\s+(?:la\s+)?mia\s+ultima\s+(?:mail|email|messaggio))/i.test(low)) {
+        const res = await callMailBridge({ action: 'read', index: 1 });
+        if (!res.ok || !res.message) {
+          return `Impossibile leggere l'ultima mail: ${res.error || 'non trovata'}.`;
+        }
+        const m = res.message;
+        return `Ultima mail\nDa: ${m.from}\nOggetto: ${m.subject}\n\n${m.body.slice(0, 1200)}`;
+      }
+
+      const mRead = low.match(/^(?:leggi|apri)\s+(?:la\s+)?(?:mia\s+)?(?:mail|email|messaggio)(?:\s+(?:numero\s*|n\.?\s*)?(\d+))?$/i);
       if (mRead) {
         const idx = mRead[1] ? parseInt(mRead[1], 10) : 1;
         const res = await callMailBridge({ action: 'read', index: idx });
