@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.55</span>
+        <span id="appVerBadge" class="ver">v1.56</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.55</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.56</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.55 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.56 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.55';
+    const APP_VERSION = 'v1.56';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -924,7 +924,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.55: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.56: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -933,12 +933,12 @@ window.handleExpenseCommand = handleExpenseCommand;
       return origStartMic.apply(this, args);
     };
   }
-  /* setInterval 1500ms disattivato in v1.55 */
+  /* setInterval 1500ms disattivato in v1.56 */
 })();
 
 
     
-// === KIRA v1.55: Microfono continuo dopo comandi/errori ===
+// === KIRA v1.56: Microfono continuo dopo comandi/errori ===
 (function kiraMicKeepAlive() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -964,7 +964,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     
 
-// === KIRA v1.55: Stop/abort sicuro di rec residuo e riavvio ordinato ===
+// === KIRA v1.56: Stop/abort sicuro di rec residuo e riavvio ordinato ===
 (function kiraCleanMicV31() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -995,7 +995,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.55: Standby pulito con controllo max ogni 60s ===
+// === KIRA v1.56: Standby pulito con controllo max ogni 60s ===
 (function kiraStandbyV34() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1243,21 +1243,31 @@ window.handleExpenseCommand = handleExpenseCommand;
         const badge = document.getElementById('micBadge');
         if (live) live.textContent = '';
         if (badge) badge.textContent = 'Locale • Mic OFF';
-}
-    document.addEventListener('pointerdown', () => { if (micOn && !busy && !rec) startMic(); }, { passive: true });
-    document.getElementById('cmdForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const inp = document.getElementById('cmdInput');
-      if (inp.value.trim()) runCommand(inp.value.trim());
-    });
+      }
+    }
+    document.addEventListener('pointerdown', () => {
+      try {
+        if (typeof micOn !== 'undefined' && micOn && !busy && (typeof rec === 'undefined' || !rec) && typeof startMic === 'function') {
+          startMic();
+        }
+      } catch (_) {}
+    }, { passive: true });
+    const cmdFormEl = document.getElementById('cmdForm');
+    if (cmdFormEl) {
+      cmdFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('cmdInput');
+        if (inp && inp.value.trim()) runCommand(inp.value.trim());
+      });
+    }
 
-    render();
-    reloadDictionary(false);
-    startMic();
+    try { if (typeof render === 'function') render(); } catch (_) {}
+    try { if (typeof reloadDictionary === 'function') reloadDictionary(false); } catch (_) {}
+    try { if (typeof startMic === 'function') startMic(); } catch (_) {}
   
-// === KIRA v1.55: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.56: Invio mail & Google Calendar via GAS ===
 
-// === KIRA v1.55: Sync impegni su Google Calendar via GAS con diagnostica ===
+// === KIRA v1.56: Sync impegni su Google Calendar via GAS con diagnostica ===
 async function kiraSyncCalendarEvent(rawText, eventObj) {
   if (typeof window.kiraAddCalendarEvent !== 'function') return { synced: false, reason: 'helper mancante' };
   let title = (eventObj && eventObj.title) || rawText || '';
