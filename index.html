@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.35</span>
+        <span id="appVerBadge" class="ver">v1.36</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.35</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.36</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.35 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.36 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.35';
+    const APP_VERSION = 'v1.36';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -920,7 +920,7 @@
     }
 
     
-// === KIRA v1.35: Comandi diretti per nuova mail e Google Calendar ===
+// === KIRA v1.36: Comandi diretti per nuova mail e Google Calendar ===
 async function handleNewMailAndCalendar(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
@@ -1015,7 +1015,7 @@ window.handleNewMailAndCalendar = handleNewMailAndCalendar;
 
 
     
-// === KIRA v1.35: Comando rapido Expense Manager ===
+// === KIRA v1.36: Comando rapido Expense Manager ===
 function guessExpenseCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
@@ -1046,7 +1046,7 @@ function guessExpenseCategory(text) {
     window.openExpenseManagerApp = openExpenseManagerApp;
 
     
-    // === KIRA v1.35: Triage 100% locale notifiche WhatsApp ===
+    // === KIRA v1.36: Triage 100% locale notifiche WhatsApp ===
     const WA_STORE_KEY = 'kira_wa_notifs_v1';
 
     function loadWaNotifs() {
@@ -1201,10 +1201,18 @@ Possono aspettare (${later.length}):
           ? db.events[db.events.length - 1]
           : { title: clean };
         kiraSyncCalendarEvent(clean, lastEv).then((st) => {
-          if (st && st.synced && typeof setReply === 'function') {
-            setReply('Impegno salvato in Kira e aggiunto anche su Google Calendar.');
+          if (typeof setReply === 'function') {
+            if (st && st.synced) {
+              setReply('Impegno salvato in Kira e aggiunto anche su Google Calendar.');
+            } else {
+              setReply('Salvato in Kira, ma non su Google Calendar: ' + ((st && st.reason) || 'errore sconosciuto'));
+            }
           }
-        }).catch(() => {});
+        }).catch((e) => {
+          if (typeof setReply === 'function') {
+            setReply('Salvato in Kira, errore sync Google Calendar: ' + (e && e.message ? e.message : e));
+          }
+        });
       }
 
       if (typeof renderLedger === 'function') { try { renderLedger(); } catch (_) {} }
@@ -1225,7 +1233,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.35: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.36: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -1247,7 +1255,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.35: Microfono continuo dopo comandi/errori ===
+// === KIRA v1.36: Microfono continuo dopo comandi/errori ===
 (function kiraMicKeepAlive() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1273,7 +1281,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     
 
-// === KIRA v1.35: Stop/abort sicuro di rec residuo e riavvio ordinato ===
+// === KIRA v1.36: Stop/abort sicuro di rec residuo e riavvio ordinato ===
 (function kiraCleanMicV31() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1304,7 +1312,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.35: Standby pulito con controllo max ogni 60s ===
+// === KIRA v1.36: Standby pulito con controllo max ogni 60s ===
 (function kiraStandbyV34() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1564,17 +1572,26 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.35: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.36: Invio mail & Google Calendar via GAS ===
 
-// === KIRA v1.35: Sync impegni su Google Calendar via GAS ===
+// === KIRA v1.36: Sync impegni su Google Calendar via GAS con diagnostica ===
 async function kiraSyncCalendarEvent(rawText, eventObj) {
   if (typeof window.kiraAddCalendarEvent !== 'function') return { synced: false, reason: 'helper mancante' };
-  const title = (eventObj && eventObj.title) || rawText;
-  const start = (eventObj && (eventObj.start || eventObj.when)) || new Date().toISOString();
+  let title = (eventObj && eventObj.title) || rawText || '';
+  title = String(title)
+    .replace(/^(?:scrivi|segna|aggiungi|metti|salva)\s+(?:su\s+)?(?:google\s+)?calendar(?:io)?\s*/i, '')
+    .trim() || String(rawText || '').trim();
+  let start = String((eventObj && (eventObj.start || eventObj.when)) || '').trim();
+  const mDt = start.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})$/);
+  if (mDt) {
+    start = `${mDt[1]}T${mDt[2].padStart(2, '0')}:${mDt[3]}:00`;
+  } else if (!start) {
+    start = new Date().toISOString();
+  }
   try {
     const res = await window.kiraAddCalendarEvent({
-      title: String(title || '').trim(),
-      start: String(start || '').trim(),
+      title,
+      start,
       description: String(rawText || '').trim()
     });
     if (res && res.ok !== false) {
@@ -1588,10 +1605,11 @@ async function kiraSyncCalendarEvent(rawText, eventObj) {
 
 
 async function kiraGasRequest(payload) {
+  const mCfg = (typeof getMailConfig === 'function') ? getMailConfig() : { url: '', token: '' };
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
-  const gasUrl = (urlInput && urlInput.value.trim()) || localStorage.getItem('kira_gas_url') || localStorage.getItem('gas_url') || localStorage.getItem('mail_bridge_url') || '';
-  const gasToken = (tokenInput && tokenInput.value.trim()) || localStorage.getItem('kira_gas_token') || localStorage.getItem('gas_token') || 'KIRA';
+  const gasUrl = (mCfg.url || (urlInput && urlInput.value.trim()) || localStorage.getItem('kira_gas_url') || localStorage.getItem('gas_url') || localStorage.getItem('mail_bridge_url') || '').replace(/\s+/g, '');
+  const gasToken = (mCfg.token || (tokenInput && tokenInput.value.trim()) || localStorage.getItem('kira_gas_token') || localStorage.getItem('gas_token') || 'KIRA').replace(/\s+/g, '');
 
   if (!gasUrl) {
     throw new Error('URL Web App (/exec) non configurato.');
