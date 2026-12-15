@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.33</span>
+        <span id="appVerBadge" class="ver">v1.34</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.33</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.34</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.33 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.34 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.33';
+    const APP_VERSION = 'v1.34';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -920,7 +920,7 @@
     }
 
     
-// === KIRA v1.33: Comandi diretti per nuova mail e Google Calendar ===
+// === KIRA v1.34: Comandi diretti per nuova mail e Google Calendar ===
 async function handleNewMailAndCalendar(cmdText) {
   const txt = String(cmdText || '').trim();
   const low = txt.toLowerCase();
@@ -1015,7 +1015,7 @@ window.handleNewMailAndCalendar = handleNewMailAndCalendar;
 
 
     
-// === KIRA v1.33: Comando rapido Expense Manager ===
+// === KIRA v1.34: Comando rapido Expense Manager ===
 function guessExpenseCategory(text) {
   const t = String(text || '').toLowerCase();
   if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
@@ -1046,7 +1046,7 @@ function guessExpenseCategory(text) {
     window.openExpenseManagerApp = openExpenseManagerApp;
 
     
-    // === KIRA v1.33: Triage 100% locale notifiche WhatsApp ===
+    // === KIRA v1.34: Triage 100% locale notifiche WhatsApp ===
     const WA_STORE_KEY = 'kira_wa_notifs_v1';
 
     function loadWaNotifs() {
@@ -1215,7 +1215,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.33: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.34: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -1237,7 +1237,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.33: Microfono continuo dopo comandi/errori ===
+// === KIRA v1.34: Microfono continuo dopo comandi/errori ===
 (function kiraMicKeepAlive() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1263,7 +1263,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     
 
-// === KIRA v1.33: Stop/abort sicuro di rec residuo e riavvio ordinato ===
+// === KIRA v1.34: Stop/abort sicuro di rec residuo e riavvio ordinato ===
 (function kiraCleanMicV31() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1290,6 +1290,60 @@ window.handleExpenseCommand = handleExpenseCommand;
     return origStart.apply(this, args);
   };
   window.startMic._kiraV31 = true;
+})();
+
+
+    
+// === KIRA v1.34: Standby pulito con controllo max ogni 60s ===
+(function kiraStandbyV34() {
+  if (typeof window === 'undefined') return;
+  const origStart = typeof window.startMic === 'function' ? window.startMic : null;
+  if (origStart && !origStart._kiraV34) {
+    let lastAttempt = 0;
+    window.startMic = function(...args) {
+      if (typeof micOn !== 'undefined' && !micOn) return;
+      if (typeof busy !== 'undefined' && busy) return;
+      if (document.visibilityState !== 'visible') return;
+      // Evita di riaprire se esiste già una sessione attiva
+      try {
+        if (typeof rec !== 'undefined' && rec) return;
+      } catch (_) {}
+      const now = Date.now();
+      if (now - lastAttempt < 2000) return;
+      lastAttempt = now;
+      return origStart.apply(this, args);
+    };
+    window.startMic._kiraV34 = true;
+  }
+
+  if (!window._kira60sTimer) {
+    window._kira60sTimer = setInterval(() => {
+      try {
+        if (
+          typeof micOn !== 'undefined' && micOn &&
+          typeof busy !== 'undefined' && !busy &&
+          document.visibilityState === 'visible' &&
+          (typeof rec === 'undefined' || !rec) &&
+          typeof window.startMic === 'function'
+        ) {
+          window.startMic();
+        }
+      } catch (_) {}
+    }, 60000);
+  }
+
+  if (!window._kiraVisBound) {
+    window._kiraVisBound = true;
+    document.addEventListener('visibilitychange', () => {
+      try {
+        if (document.visibilityState === 'visible' && typeof micOn !== 'undefined' && micOn && typeof busy !== 'undefined' && !busy) {
+          if ((typeof rec === 'undefined' || !rec) && typeof window.startMic === 'function') {
+            setTimeout(() => window.startMic(), 400);
+          }
+        }
+      } catch (_) {}
+    });
+  }
 })();
 
 
@@ -1455,7 +1509,7 @@ window.handleExpenseCommand = handleExpenseCommand;
             live.textContent = '';
             return;
           }
-          setTimeout(() => { if (micOn && !busy && !rec && document.visibilityState === 'visible') startMic(); }, 5000);
+          /* riallineamento in standby gestito ogni 60s */
         };
 
         rec.onend = () => {
@@ -1466,7 +1520,7 @@ window.handleExpenseCommand = handleExpenseCommand;
           if (wakeActive && pending) {
             scheduleAutoSend(pending);
           } else {
-            setTimeout(() => { if (micOn && !busy && !rec && document.visibilityState === 'visible') startMic(); }, 5000);
+            /* riallineamento in standby gestito ogni 60s */
           }
         };
 
@@ -1500,7 +1554,7 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.33: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.34: Invio mail & Google Calendar via GAS ===
 async function kiraGasRequest(payload) {
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
   const tokenInput = document.querySelector('input[placeholder*="Token"], input[id*="token"]');
