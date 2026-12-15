@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.37</span>
+        <span id="appVerBadge" class="ver">v1.38</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.37</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.38</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.37 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.38 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.37';
+    const APP_VERSION = 'v1.38';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -302,13 +302,10 @@
             };
             localStorage.setItem(DICT_KEY, JSON.stringify(dict));
             if (notify) setReply('Dizionario commands.json ricaricato.');
-          }
-        }
+}
       } catch (e) {
         if (notify) setReply('Uso dizionario locale/cache (impossibile scaricare commands.json).');
-      }
-    }
-
+}
     function applyAliases(text) {
       let out = String(text || '');
       const aliases = dict.aliases || {};
@@ -348,9 +345,7 @@
         caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).finally(() => location.reload(true));
       } else {
         location.reload(true);
-      }
-    }
-
+}
     function loadDb() {
       try {
         const raw = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
@@ -362,9 +357,7 @@
         };
       } catch (e) {
         return { events: [], notes: [], ledger: [], tab: 'agenda' };
-      }
-    }
-
+}
     let db = loadDb();
     let rec = null;
     let micOn = true;
@@ -455,9 +448,7 @@
       if (!box.classList.contains('hidden')) {
         updateBackupMeta();
         document.getElementById('backupText').value = buildBackupPayload();
-      }
-    }
-
+}
     function toggleSettings() {
       const box = document.getElementById('settingsBox');
       document.getElementById('backupBox').classList.add('hidden');
@@ -532,9 +523,7 @@
         }
       } catch (err) {
         return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };
-      }
-    }
-
+}
     function buildBackupPayload() {
       return JSON.stringify({
         app: 'Kira',
@@ -573,9 +562,7 @@
         ta.select();
         document.execCommand('copy');
         setReply('JSON selezionato e copiato.');
-      }
-    }
-
+}
     function applyParsedBackup(parsed) {
       if (!parsed || typeof parsed !== 'object') throw new Error('Formato non valido');
       saveSnapshot();
@@ -612,9 +599,7 @@
         applyParsedBackup(JSON.parse(raw));
       } catch (e) {
         setReply('Testo JSON non valido.');
-      }
-    }
-
+}
     function restoreSnapshot() {
       try {
         const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
@@ -630,9 +615,7 @@
         setReply(`Ripristinato lo snapshot locale del ${snap.ts}.`);
       } catch (e) {
         setReply('Errore nel ripristino dello snapshot.');
-      }
-    }
-
+}
     function toggleAi() {
       aiOn = !aiOn;
       document.getElementById('btnAi').textContent = aiOn ? 'AI: ON' : 'AI: OFF';
@@ -695,8 +678,7 @@
             const val = Function('"use strict";return (' + expr + ')')();
             if (typeof val === 'number' && isFinite(val)) return `Risultato: ${Math.round(val * 10000) / 10000}`;
           } catch (e) {}
-        }
-      }
+}
       return null;
     }
 
@@ -809,9 +791,7 @@
           return await callGemini(prompt);
         } catch (err) {
           return 'Errore durante il triage AI delle mail: ' + (err.message || err);
-        }
-      }
-
+}
       if (matchesIntent(low, 'list_mail')) {
         const res = await callMailBridge({ action: 'list', limit: 6 });
         if (!res.ok) {
@@ -926,7 +906,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.37: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.38: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -940,15 +920,14 @@ window.handleExpenseCommand = handleExpenseCommand;
       if (typeof micOn !== 'undefined' && micOn && typeof busy !== 'undefined' && !busy) {
         if (typeof rec === 'undefined' || !rec) {
           if (typeof startMic === 'function') startMic();
-        }
-      }
+}
     } catch (_) {}
   }, 1500);
 })();
 
 
     
-// === KIRA v1.37: Microfono continuo dopo comandi/errori ===
+// === KIRA v1.38: Microfono continuo dopo comandi/errori ===
 (function kiraMicKeepAlive() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -974,7 +953,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     
 
-// === KIRA v1.37: Stop/abort sicuro di rec residuo e riavvio ordinato ===
+// === KIRA v1.38: Stop/abort sicuro di rec residuo e riavvio ordinato ===
 (function kiraCleanMicV31() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -993,8 +972,7 @@ window.handleExpenseCommand = handleExpenseCommand;
         try { rec.onerror = null; } catch (_) {}
         try { rec.abort(); } catch (_) {
           try { rec.stop(); } catch (__) {}
-        }
-      }
+}
     } catch (_) {}
 
     lastStart = now;
@@ -1005,7 +983,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.37: Standby pulito con controllo max ogni 60s ===
+// === KIRA v1.38: Standby pulito con controllo max ogni 60s ===
 (function kiraStandbyV34() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1050,8 +1028,7 @@ window.handleExpenseCommand = handleExpenseCommand;
         if (document.visibilityState === 'visible' && typeof micOn !== 'undefined' && micOn && typeof busy !== 'undefined' && !busy) {
           if ((typeof rec === 'undefined' || !rec) && typeof window.startMic === 'function') {
             setTimeout(() => window.startMic(), 400);
-          }
-        }
+}
       } catch (_) {}
     });
   }
@@ -1140,9 +1117,7 @@ window.handleExpenseCommand = handleExpenseCommand;
           busy = false;
           try { if (typeof startMic === 'function') startMic(); } catch (_) {}
           return;
-        }
-      }
-
+}
       if (!forceAi && !aiOn) {
         setReply('Comando non locale (0 consumo): attiva "AI: ON" oppure inizia con "chiedi a Gemini ..." per usare la tua API Key.');
         busy = false;
@@ -1251,9 +1226,7 @@ window.handleExpenseCommand = handleExpenseCommand;
         const badge = document.getElementById('micBadge');
         if (live) live.textContent = '';
         if (badge) badge.textContent = 'Locale • Mic OFF';
-      }
-    }
-
+}
     document.addEventListener('pointerdown', () => { if (micOn && !busy && !rec) startMic(); }, { passive: true });
     document.getElementById('cmdForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1265,9 +1238,9 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.37: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.38: Invio mail & Google Calendar via GAS ===
 
-// === KIRA v1.37: Sync impegni su Google Calendar via GAS con diagnostica ===
+// === KIRA v1.38: Sync impegni su Google Calendar via GAS con diagnostica ===
 async function kiraSyncCalendarEvent(rawText, eventObj) {
   if (typeof window.kiraAddCalendarEvent !== 'function') return { synced: false, reason: 'helper mancante' };
   let title = (eventObj && eventObj.title) || rawText || '';
@@ -1293,10 +1266,7 @@ async function kiraSyncCalendarEvent(rawText, eventObj) {
     return { synced: false, reason: (res && (res.error || res.message)) || 'risposta GAS non ok' };
   } catch (err) {
     return { synced: false, reason: err && err.message ? err.message : String(err) };
-  }
 }
-
-
 async function kiraGasRequest(payload) {
   const mCfg = (typeof getMailConfig === 'function') ? getMailConfig() : { url: '', token: '' };
   const urlInput = document.querySelector('input[placeholder*="/exec"], input[id*="gas"], input[id*="mail"], input[id*="script"]');
@@ -1319,9 +1289,7 @@ async function kiraGasRequest(payload) {
     return JSON.parse(text);
   } catch (e) {
     throw new Error('Risposta GAS non JSON: ' + text.slice(0, 140));
-  }
 }
-
 async function kiraSendEmail({ to, subject, body, draft = false }) {
   return await kiraGasRequest({ action: 'send', to, subject, body, draft });
 }
