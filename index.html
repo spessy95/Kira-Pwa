@@ -349,6 +349,7 @@
       } else {
         location.reload(true);
 }
+    }
     function loadDb() {
       try {
         const raw = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
@@ -361,6 +362,7 @@
       } catch (e) {
         return { events: [], notes: [], ledger: [], tab: 'agenda' };
 }
+    }
     let db = loadDb();
     let rec = null;
     let micOn = true;
@@ -452,6 +454,7 @@
         updateBackupMeta();
         document.getElementById('backupText').value = buildBackupPayload();
 }
+    }
     function toggleSettings() {
       const box = document.getElementById('settingsBox');
       document.getElementById('backupBox').classList.add('hidden');
@@ -527,6 +530,7 @@
       } catch (err) {
         return { ok: false, error: 'Failed to fetch: verifica connessione, scudi Brave sul sito o URL /exec.' };
 }
+    }
     function buildBackupPayload() {
       return JSON.stringify({
         app: 'Kira',
@@ -566,6 +570,7 @@
         document.execCommand('copy');
         setReply('JSON selezionato e copiato.');
 }
+    }
     function applyParsedBackup(parsed) {
       if (!parsed || typeof parsed !== 'object') throw new Error('Formato non valido');
       saveSnapshot();
@@ -603,6 +608,7 @@
       } catch (e) {
         setReply('Testo JSON non valido.');
 }
+    }
     function restoreSnapshot() {
       try {
         const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
@@ -619,6 +625,7 @@
       } catch (e) {
         setReply('Errore nel ripristino dello snapshot.');
 }
+    }
     function toggleAi() {
       aiOn = !aiOn;
       document.getElementById('btnAi').textContent = aiOn ? 'AI: ON' : 'AI: OFF';
@@ -1319,6 +1326,7 @@ async function kiraGasRequest(payload) {
   } catch (e) {
     throw new Error('Risposta GAS non JSON: ' + text.slice(0, 140));
 }
+}
 async function kiraSendEmail({ to, subject, body, draft = false }) {
   return await kiraGasRequest({ action: 'send', to, subject, body, draft });
 }
@@ -1338,15 +1346,6 @@ window.kiraAddCalendarEvent = kiraAddCalendarEvent;
 
 }
 }
-}
-}
-}
-}
-}
-}
-}
-}
-async function handleNewMailAndCalendar(clean) { return null; }
-</script>
+async function handleNewMailAndCalendar(clean) { return null; }</script>
 </body>
 </html>
