@@ -153,7 +153,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>Kira</h1>
-        <span id="appVerBadge" class="ver">v1.36</span>
+        <span id="appVerBadge" class="ver">v1.37</span>
         <span id="micBadge" class="badge">Locale • 0 consumo</span>
         <span id="aiBadge" class="badge off">Gemini: OFF</span>
       </div>
@@ -208,7 +208,7 @@
         </div>
       </div>
       <div class="chips" style="margin-top:10px;">
-        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.36</span>)</button>
+        <button type="button" onclick="forceReloadApp()">🔄 Forza aggiornamento versione (<span id="verSettings">v1.37</span>)</button>
         <button type="button" onclick="reloadDictionary(true)">📖 Ricarica commands.json</button>
       </div>
       <div class="muted" style="margin-top:8px;">URL, token e dati restano salvati in localStorage anche quando aggiorni l'app.</div>
@@ -226,7 +226,7 @@
         <button type="button" class="chip" onclick="runCommand('leggi note')">Note</button>
         <button type="button" class="chip" onclick="runCommand('saldo')">Saldo</button>
       </div>
-      <div id="replyBox" class="reply">Kira v1.36 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
+      <div id="replyBox" class="reply">Kira v1.37 pronta (zero consumo locale). Prova: "dentista domani ore 15:00", "nota comprare mangime", "125 + iva", "spesa 40 gasolio" oppure "leggi ultime mail".</div>
     </div>
 
     <div class="tabs">
@@ -257,7 +257,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v1.36';
+    const APP_VERSION = 'v1.37';
     const DB_KEY = 'kira_db_v1';
     const SNAP_KEY = 'kira_db_snapshot_v1';
     const KEY_STORAGE = 'kira_gemini_byok';
@@ -905,314 +905,7 @@
         db.events.push({ when, title: txt });
         db.tab = 'agenda';
         saveDb();
-        return { ok: true, msg: `Impegno salvato per ${when}: ${txt}.` };
-      }
-
-      if (/^(nota|segna nota|ricordami|segnavelo|appunta)\b/i.test(low)) {
-        const clean = txt.replace(/^(segna nota:|segna nota|nota:|nota|ricordami di|ricordami|segnavelo:|segnavelo|appunta:)\s*/i, '').trim() || txt;
-        db.notes.push({ ts: nowStr(), text: clean });
-        db.tab = 'agenda';
-        saveDb();
-        return { ok: true, msg: `Nota salvata: ${clean}.` };
-      }
-
-      return { ok: false, msg: '' };
-    }
-
-    
-// === KIRA v1.36: Comandi diretti per nuova mail e Google Calendar ===
-async function handleNewMailAndCalendar(cmdText) {
-  const txt = String(cmdText || '').trim();
-  const low = txt.toLowerCase();
-
-  // 1. Lettura eventi Google Calendar
-  if (/^(eventi calendar|calendario|impegni calendar|cosa ho in calendario|prossimi eventi)/i.test(low)) {
-    const daysMatch = low.match(/(\d+)\s*giorn/);
-    const days = daysMatch ? Number(daysMatch[1]) : 7;
-    const out = await kiraListCalendar(days);
-    if (!out || !out.ok) return 'Errore lettura Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');
-    if (!out.events || !out.events.length) return `Nessun evento su Google Calendar nei prossimi ${days} giorni.`;
-    const lines = out.events.slice(0, 10).map((ev, i) => {
-      const dt = new Date(ev.start);
-      const when = isNaN(dt.getTime()) ? ev.start : dt.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
-      return `${i + 1}. ${ev.title} (${when})`;
-    });
-    return `Eventi su Google Calendar (prossimi ${days} gg):\n` + lines.join('\n');
-  }
-
-  // 2. Aggiunta evento su Google Calendar
-  if (/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)/i.test(low)) {
-    let body = txt.replace(/^(metti su (google )?calendar|aggiungi (evento )?(su |in )?(google )?calendar|segna su calendar|segna appuntamento|fissa appuntamento|appuntamento|crea evento)[:\s-]*/i, '').trim();
-    const now = new Date();
-    let targetDate = new Date(now.getTime());
-
-    if (/\bdomani\b/i.test(body)) {
-      targetDate.setDate(targetDate.getDate() + 1);
-      body = body.replace(/\bdomani\b/ig, '').trim();
-    } else if (/\bdopodomani\b/i.test(body)) {
-      targetDate.setDate(targetDate.getDate() + 2);
-      body = body.replace(/\bdopodomani\b/ig, '').trim();
-    }
-
-    let hour = 9, minute = 0, hasTime = false;
-    const timeMatch = body.match(/(?:alle|ore)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:$|\s)/i);
-    if (timeMatch) {
-      hour = Math.min(23, Math.max(0, Number(timeMatch[1])));
-      minute = timeMatch[2] ? Math.min(59, Math.max(0, Number(timeMatch[2]))) : 0;
-      hasTime = true;
-      body = body.replace(timeMatch[0], ' ').trim();
-    }
-
-    const title = body.replace(/\s{2,}/g, ' ').trim() || 'Evento da Kira';
-    targetDate.setHours(hour, minute, 0, 0);
-    if (!hasTime && targetDate < now) {
-      targetDate.setDate(targetDate.getDate() + 1);
-    }
-
-    const pad = (n) => String(n).padStart(2, '0');
-    const localIso = `${targetDate.getFullYear()}-${pad(targetDate.getMonth() + 1)}-${pad(targetDate.getDate())}T${pad(targetDate.getHours())}:${pad(targetDate.getMinutes())}:00`;
-
-    const out = await kiraAddCalendarEvent({ title, start: localIso, durationMin: 60 });
-    if (!out || !out.ok) return 'Errore aggiunta evento Google Calendar: ' + (out && out.error ? out.error : 'sconosciuto');
-    return `Aggiunto su Google Calendar: "${out.title}" il ${targetDate.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}.`;
-  }
-
-  // 3. Invio nuova email: es. "invia mail a mario@esempio.it oggetto Saluti | Ciao Mario"
-  if (/^(invia mail|manda mail|scrivi mail|invia email|manda email|scrivi email)\b/i.test(low)) {
-    const mailMatch = txt.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-    if (!mailMatch) {
-      return 'Indica un indirizzo email valido (es. "invia mail a nome@dominio.it oggetto ... | testo...").';
-    }
-    const to = mailMatch[1];
-    let rest = txt.slice(mailMatch.index + to.length).trim();
-    rest = rest.replace(/^[,:\s-]+/, '').trim();
-
-    let subject = 'Messaggio da Kira';
-    let bodyText = rest;
-
-    const subjMatch = rest.match(/^(?:oggetto|ogg\.?)\s+([^|\n]+?)(?:\||\n|$)([\s\S]*)$/i);
-    if (subjMatch) {
-      subject = subjMatch[1].trim() || subject;
-      bodyText = (subjMatch[2] || '').replace(/^[|:\s-]+/, '').trim();
-    } else if (rest.includes('|')) {
-      const parts = rest.split('|');
-      subject = parts[0].trim() || subject;
-      bodyText = parts.slice(1).join('|').trim();
-    }
-
-    if (!bodyText) {
-      return `Manca il testo della mail per ${to}. Scrivi ad esempio: invia mail a ${to} oggetto Info | Ciao, ti scrivo per...`;
-    }
-
-    const out = await kiraSendEmail({ to, subject, body: bodyText, draft: false });
-    if (!out || !out.ok) return 'Errore invio mail: ' + (out && out.error ? out.error : 'sconosciuto');
-    return `Mail inviata a ${out.to} con oggetto "${out.subject}".`;
-  }
-
-  return null;
-}
-window.handleNewMailAndCalendar = handleNewMailAndCalendar;
-
-
-    
-// === KIRA v1.36: Comando rapido Expense Manager ===
-function guessExpenseCategory(text) {
-  const t = String(text || '').toLowerCase();
-  if (/gasolio|benzina|diesel|carburante|rifornimento|metano|gpl/.test(t)) return 'Carburante';
-  if (/spesa|supermercato|alimentari|pane|latte|uova|frutta|verdura/.test(t)) return 'Alimentari';
-  if (/ristorante|pizzeria|bar|caffe|caffè|pranzo|cena|pizza/.test(t)) return 'Ristorazione';
-  if (/farmacia|medico|dottore|dentista|visita|medicine/.test(t)) return 'Salute';
-  if (/ferramenta|legno|cemento|vite|attrezzi|brico|materiale/.test(t)) return 'Casa e Lavori';
-  if (/bolletta|luce|gas|acqua|telefono|internet|wifi/.test(t)) return 'Utenze';
-  return 'Varie';
-}
-
-
-    const EXPENSE_PKG_KEY = 'kira_expense_pkg';
-    function openExpenseManagerApp() {
-      const pkg = (localStorage.getItem(EXPENSE_PKG_KEY) || 'com.expensemanager').trim() || 'com.expensemanager';
-      const intentUrl = `intent://#Intent;package=${pkg};action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end`;
-      try {
-        const a = document.createElement('a');
-        a.href = intentUrl;
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      } catch (e) {
-        try { window.location.href = intentUrl; } catch (_) {}
-      }
-    }
-    window.openExpenseManagerApp = openExpenseManagerApp;
-
-    
-    // === KIRA v1.36: Triage 100% locale notifiche WhatsApp ===
-    const WA_STORE_KEY = 'kira_wa_notifs_v1';
-
-    function loadWaNotifs() {
-      try {
-        const raw = localStorage.getItem(WA_STORE_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveWaNotifs(list) {
-      try {
-        localStorage.setItem(WA_STORE_KEY, JSON.stringify((list || []).slice(0, 60)));
-      } catch (e) {}
-    }
-
-    function pushWaNotif(sender, text, ts) {
-      const from = String(sender || 'Sconosciuto').trim();
-      const body = String(text || '').trim();
-      if (!body) return;
-      const list = loadWaNotifs();
-      list.unshift({
-        from,
-        text: body,
-        ts: ts || new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
-        isGroup: from.includes(':') || from.includes('@')
-      });
-      saveWaNotifs(list);
-    }
-
-    (function ingestWaFromUrl() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const waFrom = params.get('wa_from');
-        const waText = params.get('wa_text');
-        if (waText) {
-          pushWaNotif(waFrom || 'WhatsApp', waText);
-          params.delete('wa_from');
-          params.delete('wa_text');
-          const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
-          window.history.replaceState({}, '', cleanUrl);
-        }
-      } catch (e) {}
-    })();
-
-    function triageWhatsAppLocal() {
-      const list = loadWaNotifs();
-      if (!list.length) {
-        return 'Nessuna notifica WhatsApp salvata al momento. Collega MacroDroid o incolla un messaggio con "segna whatsapp Mittente: testo".';
-      }
-
-      const urgentRx = /urgente|subito|chiamami|chiama|dove sei|arrivo|arrivato|ritardo|lavoro|turno|pressa|stampo|cantiere|geometra|notaio|banca|mutuo|dottore|visita|problema|guasto|fermo|domani|stasera|oggi|ora|prezzo|preventivo|bonifico|pagare|scadenza|\?/i;
-      const lowRx = /buongiorno|buonanotte|auguri|sticker|gif|video|audio|foto|offerta|sconto|promo|inoltrato/i;
-
-      const important = [];
-      const later = [];
-
-      list.slice(0, 20).forEach((m) => {
-        const full = `${m.from} ${m.text}`;
-        if (urgentRx.test(full) && !lowRx.test(m.text)) {
-          important.push(`- ${m.from} (${m.ts}): ${m.text}`);
-        } else if (!m.isGroup && m.text.length > 25 && !lowRx.test(m.text)) {
-          important.push(`- ${m.from} (${m.ts}): ${m.text}`);
-        } else {
-          later.push(`- ${m.from} (${m.ts}): ${m.text.slice(0, 70)}${m.text.length > 70 ? '...' : ''}`);
-        }
-      });
-
-      let out = '';
-      if (important.length) {
-        out += `Da leggere subito (${important.length}):
-` + important.join('\n');
-      } else {
-        out += 'Nessun messaggio WhatsApp urgente rilevato.';
-      }
-      if (later.length) {
-        out += `
-
-Possono aspettare (${later.length}):
-` + later.slice(0, 8).join('\n');
-      }
-      return out;
-    }
-
-    function handleWhatsAppCommand(cmdText) {
-      const txt = String(cmdText || '').trim();
-      const low = txt.toLowerCase();
-
-      if (/^(pulisci whatsapp|svuota whatsapp|azzera whatsapp)/i.test(low)) {
-        saveWaNotifs([]);
-        return 'Archivio notifiche WhatsApp svuotato.';
-      }
-
-      if (/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)/i.test(low)) {
-        const rest = txt.replace(/^(segna whatsapp|notifica whatsapp|aggiungi whatsapp)[:\s-]*/i, '').trim();
-        const parts = rest.split(':');
-        if (parts.length >= 2) {
-          pushWaNotif(parts[0].trim(), parts.slice(1).join(':').trim());
-        } else {
-          pushWaNotif('WhatsApp', rest);
-        }
-        return 'Notifica WhatsApp registrata in locale per il triage.';
-      }
-
-      if (/^(controlla whatsapp|messaggi whatsapp|whatsapp|triage whatsapp|leggi whatsapp|ci sono messaggi whatsapp)/i.test(low)) {
-        return triageWhatsAppLocal();
-      }
-
-      return null;
-    }
-    window.handleWhatsAppCommand = handleWhatsAppCommand;
-
-
-    function handleExpenseCommand(cmdText) {
-  const txt = String(cmdText || '').trim();
-  const low = txt.toLowerCase();
-  if (!/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)/i.test(low)) {
-    return null;
-  }
-
-  const cleanBody = txt.replace(/^(segna su expense manager|metti su expense manager|aggiungi su expense manager|spesa expense manager|segna spesa|spesa di|spesa|aggiungi spesa)[:\s-]*/i, '').trim();
-  const amtMatch = cleanBody.match(/(?:€|euro\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro)?/i);
-  if (!amtMatch) {
-    return 'Non ho trovato l\'importo. Prova con: "Segna su Expense Manager 50 euro gasolio".';
-  }
-
-  const amount = parseFloat(amtMatch[1].replace(',', '.'));
-  if (isNaN(amount) || amount <= 0) {
-    return 'Importo non valido.';
-  }
-
-  const note = cleanBody.replace(amtMatch[0], ' ').replace(/^(?:di|per|in)\s+/i, '').replace(/\s{2,}/g, ' ').trim() || 'Spesa';
-  const category = guessExpenseCategory(note);
-
-  if (typeof db === 'object' && db) {
-    db.ledger = Array.isArray(db.ledger) ? db.ledger : [];
-    db.ledger.unshift({
-      ts: typeof nowStr === 'function' ? nowStr() : new Date().toISOString(),
-      type: 'out',
-      amount: amount,
-      category: category,
-      note: note,
-      source: 'expense_manager'
-    });
-    db.tab = 'conti';
-    if (typeof saveDb === 'function') saveDb();
-      if (typeof render === 'function') { try { render(); } catch (_) {} }
-      if (typeof kiraSyncCalendarEvent === 'function' && /impegno|appuntament|calendario|riunione|visita|domani|oggi/i.test(text) && !/quali impegni|che impegni|leggi impegni|mostra impegni/i.test(text)) {
-        const lastEv = (typeof db !== 'undefined' && db && Array.isArray(db.events) && db.events.length)
-          ? db.events[db.events.length - 1]
-          : { title: clean };
-        kiraSyncCalendarEvent(clean, lastEv).then((st) => {
-          if (typeof setReply === 'function') {
-            if (st && st.synced) {
-              setReply('Impegno salvato in Kira e aggiunto anche su Google Calendar.');
-            } else {
-              setReply('Salvato in Kira, ma non su Google Calendar: ' + ((st && st.reason) || 'errore sconosciuto'));
-            }
-          }
-        }).catch((e) => {
-          if (typeof setReply === 'function') {
-            setReply('Salvato in Kira, errore sync Google Calendar: ' + (e && e.message ? e.message : e));
-          }
-        });
+        if (typeof render === 'function') { try { render(); } catch (_) {} }
       }
 
       if (typeof renderLedger === 'function') { try { renderLedger(); } catch (_) {} }
@@ -1233,7 +926,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.36: Microfono continuo anche dopo errori o comandi consecutivi ===
+// === KIRA v1.37: Microfono continuo anche dopo errori o comandi consecutivi ===
 (function keepMicAlivePatch() {
   const origStartMic = typeof startMic === 'function' ? startMic : null;
   if (origStartMic) {
@@ -1255,7 +948,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.36: Microfono continuo dopo comandi/errori ===
+// === KIRA v1.37: Microfono continuo dopo comandi/errori ===
 (function kiraMicKeepAlive() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1281,7 +974,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
     
 
-// === KIRA v1.36: Stop/abort sicuro di rec residuo e riavvio ordinato ===
+// === KIRA v1.37: Stop/abort sicuro di rec residuo e riavvio ordinato ===
 (function kiraCleanMicV31() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1312,7 +1005,7 @@ window.handleExpenseCommand = handleExpenseCommand;
 
 
     
-// === KIRA v1.36: Standby pulito con controllo max ogni 60s ===
+// === KIRA v1.37: Standby pulito con controllo max ogni 60s ===
 (function kiraStandbyV34() {
   if (typeof window === 'undefined') return;
   const origStart = typeof window.startMic === 'function' ? window.startMic : null;
@@ -1572,9 +1265,9 @@ window.handleExpenseCommand = handleExpenseCommand;
     reloadDictionary(false);
     startMic();
   
-// === KIRA v1.36: Invio mail & Google Calendar via GAS ===
+// === KIRA v1.37: Invio mail & Google Calendar via GAS ===
 
-// === KIRA v1.36: Sync impegni su Google Calendar via GAS con diagnostica ===
+// === KIRA v1.37: Sync impegni su Google Calendar via GAS con diagnostica ===
 async function kiraSyncCalendarEvent(rawText, eventObj) {
   if (typeof window.kiraAddCalendarEvent !== 'function') return { synced: false, reason: 'helper mancante' };
   let title = (eventObj && eventObj.title) || rawText || '';
